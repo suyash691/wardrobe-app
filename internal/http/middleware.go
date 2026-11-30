@@ -213,7 +213,13 @@ func clientIP(r *http.Request) string {
 
 // safeNext accepts only same-origin absolute paths for post-login redirects.
 func safeNext(next string) string {
-	if next == "" || !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.ContainsAny(next, "\\\r\n") {
+	if next == "" || !strings.HasPrefix(next, "/") {
+		return "/"
+	}
+	if len(next) > 1 && (next[1] == '/' || next[1] == '\\') {
+		return "/"
+	}
+	if strings.ContainsAny(next, "\\\r\n") {
 		return "/"
 	}
 	return next
