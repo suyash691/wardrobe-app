@@ -12,7 +12,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/disintegration/imaging"
+	"github.com/boxes-ltd/imaging"
 	_ "golang.org/x/image/webp"
 )
 
