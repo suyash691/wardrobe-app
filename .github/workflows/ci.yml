@@ -100,7 +100,7 @@ jobs:
               run: |
                 docker run -d --name smokey -p 127.0.0.1:8080:8080 wardrobe:ci
                 for i in $(seq 1 30); do
-                    if curl -fsS http://127.0.0.1:8080/healthz; then echo; ok= 1; break; fi
+                    if curl -fsS http://127.0.0.1:8080/healthz; then echo; ok= 1; break;
                     fi
                     sleep 1
                 done
