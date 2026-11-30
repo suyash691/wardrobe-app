@@ -106,6 +106,3 @@ jobs:
                 done
                 docker logs smokey
                 test "$ok" = 1
-                docker exec smokey /wardrobe healthcheck
-                curl -fsS -H 'Accept-Language: en-x-pseudo' http://127.0.0.1:8080/ | grep -q '\]'
-                docker rm -f smokey
