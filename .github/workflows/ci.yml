@@ -42,7 +42,7 @@ jobs:
                 files: coverage.out
                 flags: unit
                 fail_ci_if_error: true
-                use_oidc: true
+                token: ${{ secrets.CODECOV_TOKEN }}
             - name: Generate test results
               if: ${{ !cancelled() }}
               run: |
@@ -52,7 +52,7 @@ jobs:
               if: ${{ !cancelled() }}
               with:
                 files: junit.xml
-                use_oidc: true
+                token: ${{ secrets.CODECOV_TOKEN }}
 
     build:
         name: Build ${{ matrix.goos }}/${{ matrix.goarch }}
