@@ -158,6 +158,9 @@ func (s *Service) byCostPerWear(ctx context.Context, dir string, limit int) ([]I
 
 // fillMonths adds zero buckets so a chart has one bar per month.
 func fillMonths(have []Bucket, since time.Time, months int) []Bucket {
+	if months <= 0 || months > 60 {
+		months = 12
+	}
 	byKey := map[string]Bucket{}
 	for _, b := range have {
 		byKey[b.Key] = b
