@@ -59,11 +59,30 @@ func (s *Server) handleBackupFile(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
+
+	backupDirAbs, err := filepath.Abs(s.deps.BackupDir)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+
 	for _, fi := range list {
 		if fi.Name() == name {
+			candidate := filepath.Join(s.deps.BackupDir, fi.Name())
+			candidateAbs, err := filepath.Abs(candidate)
+			if err != nil {
+				s.serverError(w, r, err)
+				return
+			}
+			rel, err := filepath.Rel(backupDirAbs, candidateAbs)
+			if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) || filepath.IsAbs(rel) {
+				http.NotFound(w, r)
+				return
+			}
+
 			w.Header().Set("Content-Type", "application/zip")
-			w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
-			http.ServeFile(w, r, filepath.Join(s.deps.BackupDir, name))
+			w.Header().Set("Content-Disposition", `attachment; filename="`+fi.Name()+`"`)
+			http.ServeFile(w, r, candidateAbs)
 			return
 		}
 	}
