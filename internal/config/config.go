@@ -148,11 +148,11 @@ func Load(getenv Getenv) (Config, error) {
 	cfg.SMTPUsername = get("SMTP_USERNAME", "")
 	cfg.SMTPPassword = getenv(Prefix + "SMTP_PASSWORD")
 	cfg.SMTPFrom = get("SMTP_FROM", "")
-	port, err := parseBytes(get("SMTP_PORT", strconv.Itoa(DefaultSMTPPort)))
-	if err != nil || port > 65535 {
+	port, err := parsePort(get("SMTP_PORT", strconv.Itoa(DefaultSMTPPort)))
+	if err != nil {
 		errs = append(errs, fmt.Errorf("%sSMTP_PORT must be a port number", Prefix))
 	}
-	cfg.SMTPPort = int(port)
+	cfg.SMTPPort = port
 	cfg.SMTPStartTLS, err = parseBool(get("SMTP_STARTTLS", "true"))
 	if err != nil {
 		errs = append(errs, fmt.Errorf("%sSMTP_STARTTLS: %w", Prefix, err))
@@ -213,4 +213,15 @@ func parseBytes(s string) (int64, error) {
 		return 0, fmt.Errorf("must be positive, got %d", n)
 	}
 	return n, nil
+}
+
+func parsePort(s string) (int, error) {
+	n, err := strconv.ParseInt(s, 10, 32)
+	if err != nil {
+		return 0, err
+	}
+	if n <= 0 || n > 65535 {
+		return 0, fmt.Errorf("must be a port number, got %d", n)
+	}
+	return int(n), nil
 }
