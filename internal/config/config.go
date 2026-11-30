@@ -138,11 +138,11 @@ func Load(getenv Getenv) (Config, error) {
 	if err != nil {
 		errs = append(errs, fmt.Errorf("%sJOBS_INTERVAL: %w", Prefix, err))
 	}
-	keep, err := parseBytes(get("KEEP_BACKUPS", strconv.Itoa(DefaultKeepBackups)))
+	keep, err := parseKeepBackups(get("KEEP_BACKUPS", strconv.Itoa(DefaultKeepBackups)))
 	if err != nil {
 		errs = append(errs, fmt.Errorf("%sKEEP_BACKUPS: %w", Prefix, err))
 	}
-	cfg.KeepBackups = int(keep)
+	cfg.KeepBackups = keep
 
 	cfg.SMTPHost = get("SMTP_HOST", "")
 	cfg.SMTPUsername = get("SMTP_USERNAME", "")
@@ -213,6 +213,17 @@ func parseBytes(s string) (int64, error) {
 		return 0, fmt.Errorf("must be positive, got %d", n)
 	}
 	return n, nil
+}
+
+func parseKeepBackups(s string) (int, error) {
+	n, err := strconv.ParseInt(s, 10, strconv.IntSize)
+	if err != nil {
+		return 0, err
+	}
+	if n <= 0 {
+		return 0, fmt.Errorf("must be positive, got %d", n)
+	}
+	return int(n), nil
 }
 
 func parsePort(s string) (int, error) {
