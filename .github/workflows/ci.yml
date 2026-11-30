@@ -48,10 +48,11 @@ jobs:
               run: |
                 go install gotest.tools/gotestsum@latest
                 gotestsum --junitfile junit.xml -- ./... >/dev/null 2>&1 || true
-            - uses: codecov/test-results-action@v1
+            - uses: codecov/codecov-action@v5
               if: ${{ !cancelled() }}
               with:
                 files: junit.xml
+                report_type: test_results
                 token: ${{ secrets.CODECOV_TOKEN }}
 
     build:
@@ -97,14 +98,14 @@ jobs:
                 cache-to: type=gha,mode=max
             - name: Smoke test
               run: |
-                docker run -d --name w -p 127.0.0.1:8080:8080 wardrobe:ci
+                docker run -d --name smokey -p 127.0.0.1:8080:8080 wardrobe:ci
                 for i in $(seq 1 30); do
                     if curl -fsS http://127.0.0.1:8080/healthz; then echo; ok= 1; break; fi
                     fi
                     sleep 1
                 done
-                docker logs w
+                docker logs smokey
                 test "$ok" = 1
-                docker exec w /wardrobe healthcheck
+                docker exec smokey /wardrobe healthcheck
                 curl -fsS -H 'Accept-Language: en-x-pseudo' http://127.0.0.1:8080/ | grep -q '\]'
-                docker rm -f w
+                docker rm -f smokey
