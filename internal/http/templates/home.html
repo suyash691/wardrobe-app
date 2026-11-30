@@ -1,0 +1,64 @@
+{{define "content"}}
+{{$s := .Data.Summary}}
+<h1>{{.Loc.T "home.welcome" (args "app" (.Loc.T "app.name"))}}</h1>
+{{if not $s.Items}}
+  <p>{{.Loc.T "app.tagline"}}</p>
+  <p>{{.Loc.T "home.items_none"}}</p>
+  <p><a class="button" href="/items/new">{{.Loc.T "items.add"}}</a></p>
+{{else}}
+<ul class="stats">
+  <li><a href="/items"><strong>{{$s.Items}}</strong><span>{{.Loc.T "home.stat.items"}}</span></a></li>
+  <li><span><strong>{{.Loc.Money $s.ValueCents .Data.Currency}}</strong><span>{{.Loc.T "home.stat.value"}}</span></span></li>
+  <li><a href="/laundry"><strong>{{$s.InLaundry}}</strong><span>{{.Loc.T "home.stat.laundry"}}</span></a></li>
+  <li><a href="/items?status=active&amp;unworn={{.Data.UnwornMonths}}&amp;sort=oldest"><strong>{{$s.Unworn}}</strong><span>{{.Loc.T "home.stat.unworn" (args "months" .Data.UnwornMonths)}}</span></a></li>
+  <li><a href="/items?sort=last_worn"><strong>{{$s.WornLast7Days}}</strong><span>{{.Loc.T "home.stat.worn_week"}}</span></a></li>
+</ul>
+
+<div class="columns">
+  <section>
+    <h2>{{.Loc.T "home.by_owner"}}</h2>
+    <ul class="bars">
+      {{range $s.ByOwner}}<li><a href="/items?owner={{if .ID}}{{deref .ID}}{{else}}shared{{end}}">{{$.Data.Lookups.Owner .ID ($.Loc.T "owner.shared")}}</a><meter value="{{.Count}}" max="{{$s.Items}}"></meter><strong>{{.Count}}</strong></li>{{end}}
+    </ul>
+  </section>
+  <section>
+    <h2>{{.Loc.T "home.by_status"}}</h2>
+    <ul class="bars">
+      {{range $s.ByStatus}}<li><a href="/items?status={{.Key}}">{{$.Loc.T (printf "status.%s" .Key)}}</a><meter value="{{.Count}}" max="{{$s.Items}}"></meter><strong>{{.Count}}</strong></li>{{end}}
+    </ul>
+  </section>
+  <section>
+    <h2>{{.Loc.T "home.by_category"}}</h2>
+    <ul class="bars">
+      {{range $s.ByTopCategory}}<li><a href="/items?category={{deref .ID}}">{{$.Loc.T .Key}}</a><meter value="{{.Count}}" max="{{$s.Items}}"></meter><strong>{{.Count}}</strong></li>{{end}}
+    </ul>
+  </section>
+</div>
+
+{{if $s.RecentlyWorn}}
+<h2>{{.Loc.T "home.recently_worn"}}</h2>
+<ul class="grid">
+  {{range $s.RecentlyWorn}}
+  <li class="card"><a href="/items/{{.ID}}">
+    {{if .CoverPhotoID}}<img src="/photos/{{deref .CoverPhotoID}}?size=thumb" alt="" loading="lazy" width="400" height="400">{{else}}<div class="placeholder" aria-hidden="true"></div>{{end}}
+    <strong>{{.Name}}</strong>
+    <small class="muted">{{if .LastWorn}}{{$.DatePtr .LastWorn}}{{end}} · {{$.Loc.T "items.wear_count" (args "count" .WearCount)}}</small>
+  </a></li>
+  {{end}}
+</ul>
+{{end}}
+
+{{if $s.UnwornCandidate}}
+<h2>{{.Loc.T "home.declutter" (args "months" .Data.UnwornMonths)}}</h2>
+<ul class="grid">
+  {{range $s.UnwornCandidate}}
+  <li class="card"><a href="/items/{{.ID}}">
+    {{if .CoverPhotoID}}<img src="/photos/{{deref .CoverPhotoID}}?size=thumb" alt="" loading="lazy" width="400" height="400">{{else}}<div class="placeholder" aria-hidden="true"></div>{{end}}
+    <strong>{{.Name}}</strong>
+    <small class="muted">{{if .LastWorn}}{{$.DatePtr .LastWorn}}{{else}}{{$.Loc.T "items.never_worn"}}{{end}}</small>
+  </a></li>
+  {{end}}
+</ul>
+{{end}}
+{{end}}
+{{end}}

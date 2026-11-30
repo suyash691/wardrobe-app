@@ -1,0 +1,17 @@
+{{define "title"}}{{.Loc.T "reset.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "reset.title"}}</h1>
+<p>{{.Loc.T "reset.intro"}}</p>
+<form method="post" action="/reset/{{.Data.Token}}" class="stack narrow">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>{{.Loc.T "password.new"}}
+    <input name="password" type="password" required minlength="10" autocomplete="new-password" autofocus>
+    {{with .Data.Form.Error "password"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+  </label>
+  <label>{{.Loc.T "field.password_confirm"}}
+    <input name="password_confirm" type="password" required autocomplete="new-password">
+    {{with .Data.Form.Error "password_confirm"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+  </label>
+  <button type="submit">{{.Loc.T "reset.submit"}}</button>
+</form>
+{{end}}

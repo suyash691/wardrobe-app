@@ -1,0 +1,22 @@
+{{define "title"}}{{.Loc.T "sessions.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "sessions.title"}}</h1>
+<ul class="rows">
+{{range .Data.Sessions}}
+  <li>
+    <span><strong>{{if .UserAgent}}{{.UserAgent}}{{else}}{{$.Loc.T "sessions.unknown_device"}}{{end}}</strong>{{if eq .ID $.Data.CurrentID}} {{$.Loc.T "sessions.current"}}{{end}}</span>
+    <span><small class="muted">{{$.Loc.T "sessions.ip"}}</small> {{.IP}}</span>
+    <span><small class="muted">{{$.Loc.T "sessions.last_seen"}}</small> {{$.Time .LastSeenAt}}</span>
+    <span><small class="muted">{{$.Loc.T "sessions.expires"}}</small> {{$.Date .ExpiresAt}}</span>
+    <form method="post" action="/account/sessions/{{.ID}}/revoke" class="inline">
+      <input type="hidden" name="csrf" value="{{$.CSRF}}">
+      <button type="submit">{{$.Loc.T "action.sign_out"}}</button>
+    </form>
+  </li>
+{{end}}
+</ul>
+<form method="post" action="/account/sessions/revoke-others">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <button type="submit">{{.Loc.T "sessions.sign_out_others"}}</button>
+</form>
+{{end}}

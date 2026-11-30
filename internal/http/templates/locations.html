@@ -1,0 +1,37 @@
+{{define "title"}}{{.Loc.T "locations.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "locations.title"}}</h1>
+<p class="muted">{{.Loc.T "locations.intro"}} <a href="/labels?kind=locations">{{.Loc.T "labels.title"}}</a></p>
+{{if .Data.Locations}}
+<ul class="rows">
+{{range .Data.Locations}}
+  <li>
+    <form method="post" action="/locations/{{.ID}}" class="row">
+      <input type="hidden" name="csrf" value="{{$.CSRF}}">
+      <input name="name" required maxlength="60" value="{{.Name}}" aria-label="{{$.Loc.T "field.name"}}">
+      <select name="kind" aria-label="{{$.Loc.T "locations.kind"}}">{{$k := .Kind}}{{range $.Data.Kinds}}<option value="{{.}}" {{if eq . $k}}selected{{end}}>{{$.Loc.T (printf "location.kind.%s" .)}}</option>{{end}}</select>
+      <button type="submit">{{$.Loc.T "action.save"}}</button>
+    </form>
+    <span><small class="muted">{{$.Loc.T "locations.items"}}</small> <a href="/items?location={{.ID}}">{{.ItemCount}}</a></span>
+    <form method="post" action="/locations/{{.ID}}/delete" class="inline">
+      <input type="hidden" name="csrf" value="{{$.CSRF}}">
+      <button type="submit" {{if gt .ItemCount 0}}disabled{{end}}>{{$.Loc.T "action.delete"}}</button>
+    </form>
+  </li>
+{{end}}
+</ul>
+{{end}}
+<h2>{{.Loc.T "locations.add"}}</h2>
+<form method="post" action="/locations" class="inline-form">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>{{.Loc.T "field.name"}}
+    <input name="name" required maxlength="60" value="{{.Data.Form.Value "name"}}">
+    {{with .Data.Form.Error "name"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+  </label>
+  <label>{{.Loc.T "locations.kind"}}
+    <select name="kind">{{range .Data.Kinds}}<option value="{{.}}" {{if eq . ($.Data.Form.Value "kind")}}selected{{end}}>{{$.Loc.T (printf "location.kind.%s" .)}}</option>{{end}}</select>
+    {{with .Data.Form.Error "kind"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+  </label>
+  <button type="submit">{{.Loc.T "locations.add"}}</button>
+</form>
+{{end}}

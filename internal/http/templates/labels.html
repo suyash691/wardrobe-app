@@ -1,0 +1,18 @@
+{{define "title"}}{{.Loc.T "labels.title"}}{{end}}
+{{define "content"}}
+<div class="row between no-print">
+  <h1>{{.Loc.T "labels.title"}}</h1>
+  <nav class="row">
+    <a href="/labels?kind=locations" {{if eq .Data.Kind "locations"}}aria-current="true"{{end}}>{{.Loc.T "labels.locations"}}</a>
+    <button type="button" data-print>{{.Loc.T "insurance.print"}}</button>
+  </nav>
+</div>
+<p class="muted no-print">{{.Loc.T "labels.intro"}}</p>
+{{if .Data.Labels}}
+<ul class="labels">
+  {{range .Data.Labels}}
+  <li><img src="{{.QR}}" alt="" width="148" height="148"><strong>{{.Title}}</strong><small>{{.Sub}}</small></li>
+  {{end}}
+</ul>
+{{else}}<p class="muted">{{.Loc.T "labels.none"}}</p>{{end}}
+{{end}}

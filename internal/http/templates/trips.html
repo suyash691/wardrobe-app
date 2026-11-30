@@ -1,0 +1,45 @@
+{{define "title"}}{{.Loc.T "trips.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "trips.title"}}</h1>
+{{if .Data.Open}}
+<ul class="rows">
+  {{range .Data.Open}}
+  <li>
+    <span><a href="/trips/{{.ID}}"><strong>{{.Name}}</strong></a>{{if .StartsOn}} <span class="muted">{{$.DatePtr .StartsOn}}{{if .EndsOn}} → {{$.DatePtr .EndsOn}}{{end}}</span>{{end}}</span>
+    <span><meter value="{{.Packed}}" max="{{.Total}}"></meter> {{$.Loc.T "trips.packed_count" (args "packed" .Packed "total" .Total)}}</span>
+    <span class="muted">{{$.Data.Lookups.Location .LocationID}}</span>
+    <form method="post" action="/trips/{{.ID}}/archive" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="link">{{$.Loc.T "trips.archive"}}</button></form>
+  </li>
+  {{end}}
+</ul>
+{{else}}<p class="muted">{{.Loc.T "trips.empty"}}</p>{{end}}
+
+{{$f := .Data.Form}}
+<form method="post" action="/trips" class="stack narrow panel">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <h2>{{.Loc.T "trips.add"}}</h2>
+  <label>{{.Loc.T "field.name"}}<input name="name" required maxlength="80" value="{{$f.Value "name"}}">{{with $f.Error "name"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+  <div class="two">
+    <label>{{.Loc.T "trips.starts"}}<input type="date" name="starts_on" value="{{$f.Value "starts_on"}}">{{with $f.Error "starts_on"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+    <label>{{.Loc.T "trips.ends"}}<input type="date" name="ends_on" value="{{$f.Value "ends_on"}}">{{with $f.Error "ends_on"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+  </div>
+  <label>{{.Loc.T "trips.suitcase"}}
+    <select name="location_id"><option value="">—</option>{{range .Data.Lookups.Locations}}<option value="{{.ID}}" {{if eq (print .ID) ($f.Value "location_id")}}selected{{end}}>{{.Name}}</option>{{end}}</select>
+    <small class="muted">{{.Loc.T "trips.suitcase_hint"}}</small>
+  </label>
+  <div><button type="submit">{{.Loc.T "trips.add"}}</button></div>
+</form>
+
+{{if .Data.Archived}}
+<details class="panel">
+  <summary>{{.Loc.T "trips.archived"}} <span class="muted">{{len .Data.Archived}}</span></summary>
+  <ul class="rows compact">
+    {{range .Data.Archived}}
+    <li><a href="/trips/{{.ID}}">{{.Name}}</a><span class="muted">{{if .StartsOn}}{{$.DatePtr .StartsOn}}{{end}}</span>
+      <form method="post" action="/trips/{{.ID}}/archive" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="archived" value="0"><button type="submit" class="link">{{$.Loc.T "trips.unarchive"}}</button></form>
+      <form method="post" action="/trips/{{.ID}}/delete" class="inline" data-confirm="{{$.Loc.T "trips.delete_confirm"}}"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="link">{{$.Loc.T "action.delete"}}</button></form></li>
+    {{end}}
+  </ul>
+</details>
+{{end}}
+{{end}}

@@ -1,0 +1,9 @@
+{{define "title"}}{{.Loc.T "invites.created.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "invites.created.title"}}</h1>
+<p>{{.Loc.T "invites.created.intro" (args "name" .Data.Invite.Name "expires" .Data.Invite.ExpiresAt)}}</p>
+<p><a href="{{.Data.URL}}"><code>{{.Data.URL}}</code></a></p>
+<img class="qr" src="{{.Data.QR}}" alt="{{.Loc.T "invites.created.qr_alt"}}" width="296" height="296">
+<p class="muted">{{.Loc.T "invites.created.once"}}</p>
+<p><a href="/admin/users">{{.Loc.T "action.back"}}</a></p>
+{{end}}

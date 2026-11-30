@@ -1,0 +1,56 @@
+{{define "title"}}{{.Loc.T "setup.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "setup.title"}}</h1>
+<p>{{.Loc.T "setup.intro"}}</p>
+<form method="post" action="/setup" class="stack">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <fieldset>
+    <legend>{{.Loc.T "setup.household.legend"}}</legend>
+    <label>{{.Loc.T "setup.household.name"}}
+      <input name="household_name" required value="{{.Data.Form.Value "household_name"}}">
+      {{with .Data.Form.Error "household_name"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+    </label>
+    <label>{{.Loc.T "setup.household.currency"}}
+      <input name="currency" required maxlength="3" value="{{.Data.Form.Value "currency"}}">
+      {{with .Data.Form.Error "currency"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+    </label>
+    <label>{{.Loc.T "setup.household.size_system"}}
+      <select name="size_system">
+        {{range .Data.SizeSystems}}<option value="{{.}}" {{if eq . ($.Data.Form.Value "size_system")}}selected{{end}}>{{.}}</option>{{end}}
+      </select>
+      {{with .Data.Form.Error "size_system"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+    </label>
+    <label>{{.Loc.T "setup.household.timezone"}}
+      <input name="timezone" list="timezones" required value="{{.Data.Form.Value "timezone"}}">
+      <datalist id="timezones">{{range .Data.Timezones}}<option value="{{.}}">{{end}}</datalist>
+      {{with .Data.Form.Error "timezone"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+    </label>
+    <label>{{.Loc.T "setup.household.locale"}}
+      <select name="locale">
+        {{range .Data.Locales}}<option value="{{.}}" {{if eq . ($.Data.Form.Value "locale")}}selected{{end}}>{{.}}</option>{{end}}
+      </select>
+      {{with .Data.Form.Error "locale"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+    </label>
+  </fieldset>
+  <fieldset>
+    <legend>{{.Loc.T "setup.admin.legend"}}</legend>
+    <label>{{.Loc.T "field.name"}}
+      <input name="admin_name" required autocomplete="name" value="{{.Data.Form.Value "admin_name"}}">
+      {{with .Data.Form.Error "admin_name"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+    </label>
+    <label>{{.Loc.T "field.email"}}
+      <input name="email" type="email" required autocomplete="email" value="{{.Data.Form.Value "email"}}">
+      {{with .Data.Form.Error "email"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+    </label>
+    <label>{{.Loc.T "field.password"}}
+      <input name="password" type="password" required minlength="10" autocomplete="new-password">
+      {{with .Data.Form.Error "password"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+    </label>
+    <label>{{.Loc.T "field.password_confirm"}}
+      <input name="password_confirm" type="password" required autocomplete="new-password">
+      {{with .Data.Form.Error "password_confirm"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+    </label>
+  </fieldset>
+  <button type="submit">{{.Loc.T "setup.submit"}}</button>
+</form>
+{{end}}

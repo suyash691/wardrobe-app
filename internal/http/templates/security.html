@@ -1,0 +1,88 @@
+{{define "title"}}{{.Loc.T "security.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "security.title"}}</h1>
+
+<section class="stack">
+  <h2>{{.Loc.T "security.totp.title"}}</h2>
+  {{if .Data.Codes}}
+    <p>{{.Loc.T "security.codes.intro"}}</p>
+    <ul class="codes">
+      {{range .Data.Codes}}<li><code class="secret">{{.}}</code></li>{{end}}
+    </ul>
+    <p class="muted">{{.Loc.T "security.codes.once"}}</p>
+  {{else if .Data.Secret}}
+    <p>{{.Loc.T "security.totp.scan"}}</p>
+    <img class="qr" src="{{.Data.QR}}" alt="{{.Loc.T "security.totp.qr_alt"}}" width="296" height="296">
+    <p><small class="muted">{{.Loc.T "security.totp.manual"}}</small> <code class="secret">{{.Data.Secret}}</code></p>
+    <form method="post" action="/account/security/totp/confirm" class="stack narrow">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <label>{{.Loc.T "twofactor.code"}}
+        <input name="code" inputmode="numeric" autocomplete="one-time-code" required autofocus>
+        {{with .Data.Form.Error "code"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+      </label>
+      <button type="submit">{{.Loc.T "security.totp.confirm"}}</button>
+    </form>
+  {{else if .Data.Enabled}}
+    <p>{{.Loc.T "security.totp.enabled"}}</p>
+    <p>{{.Loc.T "security.codes.left" (args "count" .Data.CodesLeft)}}</p>
+    <div class="actions">
+      <form method="post" action="/account/security/recovery" class="inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button type="submit">{{.Loc.T "security.codes.regenerate"}}</button>
+      </form>
+    </div>
+    <details>
+      <summary>{{.Loc.T "security.totp.disable"}}</summary>
+      <form method="post" action="/account/security/totp/disable" class="stack narrow">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <label>{{.Loc.T "field.password"}}
+          <input name="password" type="password" required autocomplete="current-password">
+          {{with .Data.Form.Error "password"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+        </label>
+        <button type="submit" class="danger">{{.Loc.T "security.totp.disable"}}</button>
+      </form>
+    </details>
+  {{else}}
+    <p>{{.Loc.T "security.totp.disabled"}}</p>
+    <form method="post" action="/account/security/totp/begin">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button type="submit">{{.Loc.T "security.totp.begin"}}</button>
+    </form>
+  {{end}}
+</section>
+
+<section class="stack">
+  <h2>{{.Loc.T "security.tokens.title"}}</h2>
+  <p class="muted">{{.Loc.T "security.tokens.intro"}}</p>
+  {{if .Data.NewToken}}
+    <p>{{.Loc.T "security.tokens.created"}}</p>
+    <p><code class="secret">{{.Data.NewToken}}</code></p>
+    <p class="muted">{{.Loc.T "security.tokens.once"}}</p>
+  {{end}}
+  {{if .Data.Tokens}}
+  <ul class="rows">
+    {{range .Data.Tokens}}
+    <li>
+      <span><strong>{{.Name}}</strong></span>
+      <span><small class="muted">{{$.Loc.T "security.tokens.created_at"}}</small> {{$.Date .CreatedAt}}</span>
+      <span><small class="muted">{{$.Loc.T "security.tokens.last_used"}}</small> {{if .LastUsedAt}}{{$.Time .LastUsedAt}}{{else}}{{$.Loc.T "security.tokens.never"}}{{end}}</span>
+      <form method="post" action="/account/security/tokens/{{.ID}}/revoke" class="inline">
+        <input type="hidden" name="csrf" value="{{$.CSRF}}">
+        <button type="submit">{{$.Loc.T "security.tokens.revoke"}}</button>
+      </form>
+    </li>
+    {{end}}
+  </ul>
+  {{else}}
+  <p class="muted">{{.Loc.T "security.tokens.empty"}}</p>
+  {{end}}
+  <form method="post" action="/account/security/tokens" class="stack narrow">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>{{.Loc.T "security.tokens.name"}}
+      <input name="token_name" required maxlength="60" value="{{.Data.Form.Value "token_name"}}">
+      {{with .Data.Form.Error "token_name"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+    </label>
+    <button type="submit">{{.Loc.T "security.tokens.create"}}</button>
+  </form>
+</section>
+{{end}}

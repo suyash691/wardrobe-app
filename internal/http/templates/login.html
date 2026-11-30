@@ -1,0 +1,17 @@
+{{define "title"}}{{.Loc.T "login.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "login.title"}}</h1>
+<form method="post" action="/login" class="stack narrow">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <input type="hidden" name="next" value="{{.Data.Next}}">
+  <label>{{.Loc.T "field.email"}}
+    <input name="email" type="email" required autocomplete="username" autofocus value="{{.Data.Form.Value "email"}}">
+  </label>
+  <label>{{.Loc.T "field.password"}}
+    <input name="password" type="password" required autocomplete="current-password">
+    {{with .Data.Form.Error "password"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+  </label>
+  <button type="submit">{{.Loc.T "login.submit"}}</button>
+  {{if .Data.Forgot}}<p><a href="/forgot">{{.Loc.T "login.forgot"}}</a></p>{{end}}
+</form>
+{{end}}

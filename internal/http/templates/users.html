@@ -1,0 +1,66 @@
+{{define "title"}}{{.Loc.T "users.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "users.title"}}</h1>
+<ul class="rows">
+{{range .Data.Users}}
+  {{$u := .}}
+  <li>
+    <span><strong>{{.Name}}</strong>{{if eq .ID $.Data.Self}} {{$.Loc.T "users.you"}}{{end}}<br><small class="muted">{{.Email}}</small></span>
+    <span><small class="muted">{{$.Loc.T "users.status"}}</small> {{if .Active}}{{$.Loc.T "users.active"}}{{else}}{{$.Loc.T "users.inactive"}}{{end}}</span>
+    <span><small class="muted">{{$.Loc.T "users.joined"}}</small> {{$.Date .CreatedAt}}</span>
+    <form method="post" action="/admin/users/{{.ID}}/role" class="row">
+      <input type="hidden" name="csrf" value="{{$.CSRF}}">
+      <select name="role" aria-label="{{$.Loc.T "users.role"}}">
+        {{range $.Data.Roles}}<option value="{{.}}" {{if eq . $u.Role}}selected{{end}}>{{$.Loc.T (printf "role.%s" .)}}</option>{{end}}
+      </select>
+      <button type="submit">{{$.Loc.T "action.save"}}</button>
+    </form>
+    {{if ne .ID $.Data.Self}}
+    <span class="row">
+      <form method="post" action="/admin/users/{{.ID}}/active" class="inline">
+        <input type="hidden" name="csrf" value="{{$.CSRF}}">
+        {{if .Active}}<input type="hidden" name="active" value="0"><button type="submit">{{$.Loc.T "users.deactivate"}}</button>
+        {{else}}<input type="hidden" name="active" value="1"><button type="submit">{{$.Loc.T "users.reactivate"}}</button>{{end}}
+      </form>
+      <form method="post" action="/admin/users/{{.ID}}/reset-password" class="inline">
+        <input type="hidden" name="csrf" value="{{$.CSRF}}">
+        <button type="submit">{{$.Loc.T "users.reset_password"}}</button>
+      </form>
+    </span>
+    {{end}}
+  </li>
+{{end}}
+</ul>
+
+<h2>{{.Loc.T "invites.title"}}</h2>
+<form method="post" action="/admin/invites" class="inline-form">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>{{.Loc.T "field.name"}}
+    <input name="name" required value="{{.Data.Form.Value "name"}}">
+    {{with .Data.Form.Error "name"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+  </label>
+  <label>{{.Loc.T "users.role"}}
+    <select name="role">
+      {{range .Data.Roles}}<option value="{{.}}" {{if eq (print .) ($.Data.Form.Value "role")}}selected{{end}}>{{$.Loc.T (printf "role.%s" .)}}</option>{{end}}
+    </select>
+    {{with .Data.Form.Error "role"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+  </label>
+  <button type="submit">{{.Loc.T "invites.create"}}</button>
+</form>
+{{if .Data.Invites}}
+<ul class="rows">
+{{range .Data.Invites}}
+  <li>
+    <span><strong>{{.Name}}</strong> · {{$.Loc.T (printf "role.%s" .Role)}}</span>
+    <span><small class="muted">{{$.Loc.T "invites.expires"}}</small> {{$.Time .ExpiresAt}}</span>
+    <form method="post" action="/admin/invites/{{.ID}}/revoke" class="inline">
+      <input type="hidden" name="csrf" value="{{$.CSRF}}">
+      <button type="submit">{{$.Loc.T "action.revoke"}}</button>
+    </form>
+  </li>
+{{end}}
+</ul>
+{{else}}
+<p class="muted">{{.Loc.T "invites.none"}}</p>
+{{end}}
+{{end}}

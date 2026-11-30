@@ -1,0 +1,19 @@
+{{define "title"}}{{.Loc.T "settings.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "settings.title"}}</h1>
+{{$f := .Data.Form}}
+<form method="post" action="/admin/settings" class="stack narrow">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>{{.Loc.T "setup.household.name"}}<input name="household_name" required maxlength="80" value="{{$f.Value "household_name"}}">{{with $f.Error "household_name"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+  <label>{{.Loc.T "setup.household.currency"}}<input name="currency" required maxlength="3" value="{{$f.Value "currency"}}">{{with $f.Error "currency"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+  <label>{{.Loc.T "setup.household.size_system"}}<select name="size_system">{{range .Data.SizeSystems}}<option value="{{.}}" {{if eq . ($f.Value "size_system")}}selected{{end}}>{{.}}</option>{{end}}</select>{{with $f.Error "size_system"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+  <label>{{.Loc.T "setup.household.timezone"}}<input name="timezone" list="timezones" required value="{{$f.Value "timezone"}}"><datalist id="timezones">{{range .Data.Timezones}}<option value="{{.}}">{{end}}</datalist>{{with $f.Error "timezone"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+  <label>{{.Loc.T "setup.household.locale"}}<select name="locale">{{range .Data.Locales}}<option value="{{.}}" {{if eq . ($f.Value "locale")}}selected{{end}}>{{.}}</option>{{end}}</select>{{with $f.Error "locale"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+  <div class="two">
+    <label>{{.Loc.T "settings.latitude"}}<input name="latitude" inputmode="decimal" value="{{$f.Value "latitude"}}">{{with $f.Error "latitude"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+    <label>{{.Loc.T "settings.longitude"}}<input name="longitude" inputmode="decimal" value="{{$f.Value "longitude"}}"></label>
+  </div>
+  <p class="muted">{{.Loc.T "settings.coords_hint"}}</p>
+  <div><button type="submit">{{.Loc.T "action.save"}}</button></div>
+</form>
+{{end}}

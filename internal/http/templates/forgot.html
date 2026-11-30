@@ -1,0 +1,20 @@
+{{define "title"}}{{.Loc.T "forgot.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "forgot.title"}}</h1>
+{{if not .Data.Enabled}}
+  <p>{{.Loc.T "forgot.disabled"}}</p>
+{{else if .Data.Sent}}
+  <p class="flash" role="status">{{.Loc.T "forgot.sent"}}</p>
+{{else}}
+  <p>{{.Loc.T "forgot.intro"}}</p>
+  <form method="post" action="/forgot" class="stack narrow">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>{{.Loc.T "field.email"}}
+      <input name="email" type="email" required autocomplete="username" autofocus value="{{.Data.Form.Value "email"}}">
+      {{with .Data.Form.Error "email"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+    </label>
+    <button type="submit">{{.Loc.T "forgot.submit"}}</button>
+  </form>
+{{end}}
+<p><a href="/login">{{.Loc.T "action.back"}}</a></p>
+{{end}}

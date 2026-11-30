@@ -1,0 +1,45 @@
+{{define "title"}}{{.Loc.T "reminders.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "reminders.title"}}</h1>
+<p class="muted">{{.Loc.T "reminders.intro"}} <a href="/account/notifications">{{.Loc.T "reminders.channels_link"}}</a></p>
+
+{{if .Data.Open}}
+<h2>{{.Loc.T "reminders.due"}}</h2>
+<ul class="rows">
+  {{range .Data.Open}}
+  <li>
+    <span>{{if .Link}}<a href="{{.Link}}"><strong>{{.Title}}</strong></a>{{else}}<strong>{{.Title}}</strong>{{end}} <span class="chip">{{$.Loc.T (printf "reminder.kind.%s" .Kind)}}</span></span>
+    <span>{{$.Date .DueOn}}{{if .Overdue $.Data.TodayDate}} <strong class="error">{{$.Loc.T "loans.overdue"}}</strong>{{end}}</span>
+    <span class="muted">{{if .UserID}}{{$.Data.Lookups.Owner .UserID ""}}{{else}}{{$.Loc.T "reminders.everyone"}}{{end}}</span>
+    <span class="row">
+      <form method="post" action="/reminders/{{.ID}}/done" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit">{{$.Loc.T "reminders.done"}}</button></form>
+      {{if eq .Kind "custom"}}<form method="post" action="/reminders/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="link">{{$.Loc.T "action.remove"}}</button></form>{{end}}
+    </span>
+  </li>
+  {{end}}
+</ul>
+{{else}}<p class="muted">{{.Loc.T "reminders.none_due"}}</p>{{end}}
+
+{{if .Data.Upcoming}}
+<h2>{{.Loc.T "reminders.upcoming"}}</h2>
+<ul class="rows compact">
+  {{range .Data.Upcoming}}
+  <li><span>{{if .Link}}<a href="{{.Link}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</span><span>{{$.Date .DueOn}}</span><span class="muted">{{$.Loc.T (printf "reminder.kind.%s" .Kind)}}{{if eq .Repeat "yearly"}} · {{$.Loc.T "reminders.yearly"}}{{end}}</span>
+    {{if eq .Kind "custom"}}<form method="post" action="/reminders/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="link">{{$.Loc.T "action.remove"}}</button></form>{{end}}</li>
+  {{end}}
+</ul>
+{{end}}
+
+{{$f := .Data.Form}}
+<form method="post" action="/reminders" class="stack narrow panel">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <h2>{{.Loc.T "reminders.add"}}</h2>
+  <label>{{.Loc.T "reminders.what"}}<input name="title" required maxlength="120" value="{{$f.Value "title"}}" placeholder="{{.Loc.T "reminders.example"}}">{{with $f.Error "title"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+  <div class="two">
+    <label>{{.Loc.T "reminders.when"}}<input type="date" name="due_on" required value="{{$f.Value "due_on"}}">{{with $f.Error "due_on"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+    <label>{{.Loc.T "reminders.repeat"}}<select name="repeat"><option value="">{{.Loc.T "reminders.once"}}</option><option value="yearly" {{if eq "yearly" ($f.Value "repeat")}}selected{{end}}>{{.Loc.T "reminders.yearly"}}</option></select></label>
+  </div>
+  <label>{{.Loc.T "reminders.who"}}<select name="who"><option value="me" {{if eq "me" ($f.Value "who")}}selected{{end}}>{{.Loc.T "reminders.me"}}</option><option value="all" {{if eq "all" ($f.Value "who")}}selected{{end}}>{{.Loc.T "reminders.everyone"}}</option></select></label>
+  <div><button type="submit">{{.Loc.T "reminders.add"}}</button></div>
+</form>
+{{end}}

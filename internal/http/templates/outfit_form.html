@@ -1,0 +1,42 @@
+{{define "title"}}{{if .Data.Outfit}}{{.Loc.T "outfits.edit"}}{{else}}{{.Loc.T "outfits.add"}}{{end}}{{end}}
+{{define "content"}}
+<h1>{{if .Data.Outfit}}{{.Loc.T "outfits.edit"}}{{else}}{{.Loc.T "outfits.add"}}{{end}}</h1>
+<form method="post" action="{{if .Data.Outfit}}/outfits/{{.Data.Outfit.ID}}{{else}}/outfits{{end}}" enctype="multipart/form-data" class="stack item-form">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>{{.Loc.T "field.name"}}
+    <input name="name" required maxlength="80" autofocus value="{{.Data.Form.Value "name"}}">
+    {{with .Data.Form.Error "name"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+  </label>
+  <div class="two">
+    <label>{{.Loc.T "field.owner"}}
+      <select name="owner">
+        <option value="shared" {{if eq "shared" (.Data.Form.Value "owner")}}selected{{end}}>{{.Loc.T "owner.shared"}}</option>
+        {{range .Data.Lookups.Users}}<option value="{{.ID}}" {{if eq (print .ID) ($.Data.Form.Value "owner")}}selected{{end}}>{{.Name}}</option>{{end}}
+      </select>
+    </label>
+    <label>{{.Loc.T "outfits.photo"}}<input type="file" name="photo" accept="image/*" capture="user"></label>
+  </div>
+  <fieldset>
+    <legend>{{.Loc.T "outfits.occasion"}}</legend>
+    <div class="chips">{{range .Data.Occasions}}<label class="chip"><input type="checkbox" name="occasions" value="{{.}}" {{if $.Data.Checked "occasions" .}}checked{{end}}> {{$.Loc.T (printf "occasion.%s" .)}}</label>{{end}}</div>
+  </fieldset>
+  <fieldset>
+    <legend>{{.Loc.T "outfits.items"}}</legend>
+    {{with .Data.Form.Error "item_ids"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+    <ul class="pick">
+      {{range .Data.Items}}
+      <li><label class="row">
+        <input type="checkbox" name="item_ids" value="{{.ID}}" {{if $.Data.Has .ID}}checked{{end}}>
+        {{if .CoverPhotoID}}<img class="thumb-s" src="/photos/{{deref .CoverPhotoID}}?size=thumb" alt="" loading="lazy">{{else}}<span class="thumb-s placeholder"></span>{{end}}
+        <span>{{.Name}} <small class="muted">{{$.Data.Lookups.Category .CategoryID}} · {{$.Data.Lookups.Owner .OwnerID ($.Loc.T "owner.shared")}}</small></span>
+      </label></li>
+      {{end}}
+    </ul>
+  </fieldset>
+  <label>{{.Loc.T "field.notes"}}<textarea name="notes" rows="2" maxlength="1000">{{.Data.Form.Value "notes"}}</textarea></label>
+  <div class="row">
+    <button type="submit">{{.Loc.T "action.save"}}</button>
+    <a href="{{if .Data.Outfit}}/outfits/{{.Data.Outfit.ID}}{{else}}/outfits{{end}}">{{.Loc.T "action.cancel"}}</a>
+  </div>
+</form>
+{{end}}

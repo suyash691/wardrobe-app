@@ -1,0 +1,72 @@
+{{define "title"}}{{.Data.Trip.Name}}{{end}}
+{{define "content"}}
+{{$t := .Data.Trip}}
+<h1>{{$t.Name}} <span class="muted">{{.Loc.T "trips.packed_count" (args "packed" $t.Packed "total" $t.Total)}}</span></h1>
+<meter value="{{$t.Packed}}" max="{{$t.Total}}"></meter>
+
+{{if .Data.Rows}}
+<ul class="rows">
+  {{range .Data.Rows}}
+  <li>
+    <span class="row">
+      {{if .Item.CoverPhotoID}}<img class="thumb-s" src="/photos/{{deref .Item.CoverPhotoID}}?size=thumb" alt="" loading="lazy">{{end}}
+      <a href="/items/{{.Item.ID}}">{{.Item.Name}}</a>
+      <small class="muted">{{$.Data.Lookups.Category .Item.CategoryID}} · {{$.Data.Lookups.Owner .Item.OwnerID ($.Loc.T "owner.shared")}}</small>
+    </span>
+    <span class="row">
+      <form method="post" action="/trips/{{$t.ID}}/items/{{.Item.ID}}/pack" class="inline">
+        <input type="hidden" name="csrf" value="{{$.CSRF}}">
+        {{if not .Packed}}<input type="hidden" name="state" value="packed"><button type="submit">{{$.Loc.T "trips.pack"}}</button>
+        {{else if .Unpacked}}<input type="hidden" name="state" value="repack"><button type="submit" class="link">{{$.Loc.T "trips.unpacked_done"}}</button>
+        {{else}}<input type="hidden" name="state" value="unpacked"><button type="submit">{{$.Loc.T "trips.unpack"}}</button>{{end}}
+      </form>
+      {{if and .Packed (not .Unpacked)}}
+      <form method="post" action="/trips/{{$t.ID}}/items/{{.Item.ID}}/pack" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="state" value="not_packed"><button type="submit" class="link">{{$.Loc.T "trips.not_packed"}}</button></form>
+      {{end}}
+      <form method="post" action="/trips/{{$t.ID}}/items/{{.Item.ID}}/remove" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="link">{{$.Loc.T "action.remove"}}</button></form>
+    </span>
+  </li>
+  {{end}}
+</ul>
+{{else}}<p class="muted">{{.Loc.T "trips.no_items"}}</p>{{end}}
+
+{{if .Data.Available}}
+<details class="panel" {{if not .Data.Rows}}open{{end}}>
+  <summary>{{.Loc.T "trips.add_items"}}</summary>
+  <form method="post" action="/trips/{{$t.ID}}/items" class="stack">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <ul class="pick">
+      {{range .Data.Available}}
+      <li><label class="row"><input type="checkbox" name="item_ids" value="{{.ID}}">
+        {{if .CoverPhotoID}}<img class="thumb-s" src="/photos/{{deref .CoverPhotoID}}?size=thumb" alt="" loading="lazy">{{else}}<span class="thumb-s placeholder"></span>{{end}}
+        <span>{{.Name}} <small class="muted">{{$.Data.Lookups.Category .CategoryID}}</small></span></label></li>
+      {{end}}
+    </ul>
+    <div><button type="submit">{{.Loc.T "trips.add_selected"}}</button></div>
+  </form>
+</details>
+{{end}}
+
+<details class="panel" {{if .Data.Form.HasErrors}}open{{end}}>
+  <summary>{{.Loc.T "trips.details"}}</summary>
+  {{$f := .Data.Form}}
+  <form method="post" action="/trips/{{$t.ID}}" class="stack narrow">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>{{.Loc.T "field.name"}}<input name="name" required maxlength="80" value="{{$f.Value "name"}}">{{with $f.Error "name"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+    <div class="two">
+      <label>{{.Loc.T "trips.starts"}}<input type="date" name="starts_on" value="{{$f.Value "starts_on"}}">{{with $f.Error "starts_on"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+      <label>{{.Loc.T "trips.ends"}}<input type="date" name="ends_on" value="{{$f.Value "ends_on"}}">{{with $f.Error "ends_on"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+    </div>
+    <label>{{.Loc.T "trips.suitcase"}}<select name="location_id"><option value="">—</option>{{range .Data.Lookups.Locations}}<option value="{{.ID}}" {{if eq (print .ID) ($f.Value "location_id")}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+    <label>{{.Loc.T "field.notes"}}<textarea name="notes" rows="2" maxlength="1000">{{$f.Value "notes"}}</textarea></label>
+    <div class="row">
+      <button type="submit">{{.Loc.T "action.save"}}</button>
+    </div>
+  </form>
+  <div class="row">
+    <form method="post" action="/trips/{{$t.ID}}/archive" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="archived" value="{{if $t.ArchivedAt}}0{{else}}1{{end}}"><button type="submit">{{if $t.ArchivedAt}}{{.Loc.T "trips.unarchive"}}{{else}}{{.Loc.T "trips.archive"}}{{end}}</button></form>
+    <form method="post" action="/trips/{{$t.ID}}/delete" class="inline" data-confirm="{{.Loc.T "trips.delete_confirm"}}"><input type="hidden" name="csrf" value="{{.CSRF}}"><button type="submit" class="danger">{{.Loc.T "action.delete"}}</button></form>
+  </div>
+</details>
+<p><a href="/trips">{{.Loc.T "action.back"}}</a></p>
+{{end}}

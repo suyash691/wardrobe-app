@@ -1,0 +1,91 @@
+{{define "title"}}{{if .Data.Item}}{{.Loc.T "items.edit"}}{{else}}{{.Loc.T "items.add"}}{{end}}{{end}}
+{{define "content"}}
+<h1>{{if .Data.Item}}{{.Loc.T "items.edit"}}{{else}}{{.Loc.T "items.add"}}{{end}}</h1>
+<form method="post" action="{{if .Data.Item}}/items/{{.Data.Item.ID}}{{else}}/items{{end}}" enctype="multipart/form-data" class="stack item-form">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>{{.Loc.T "field.name"}}
+    <input name="name" required maxlength="120" autofocus value="{{.Data.Form.Value "name"}}">
+    {{with .Data.Form.Error "name"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+  </label>
+  <div class="two">
+    <label>{{.Loc.T "field.category"}}
+      <select name="category_id" required>
+        <option value="">—</option>
+        {{range .Data.Lookups.CategoryOptions}}<option value="{{.ID}}" {{if eq (print .ID) ($.Data.Form.Value "category_id")}}selected{{end}}>{{if .Child}}&nbsp;&nbsp;{{end}}{{.Label}}</option>{{end}}
+      </select>
+      {{with .Data.Form.Error "category_id"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+    </label>
+    <label>{{.Loc.T "field.owner"}}
+      <select name="owner">
+        <option value="shared" {{if eq "shared" (.Data.Form.Value "owner")}}selected{{end}}>{{.Loc.T "owner.shared"}}</option>
+        {{range .Data.Lookups.Users}}<option value="{{.ID}}" {{if eq (print .ID) ($.Data.Form.Value "owner")}}selected{{end}}>{{.Name}}</option>{{end}}
+      </select>
+    </label>
+  </div>
+  {{if not .Data.Item}}
+  <label>{{.Loc.T "field.photos"}}
+    <input type="file" name="photos" accept="image/*" capture="environment" multiple>
+    <small class="muted">{{.Loc.T "items.photo_hint" (args "mb" (div .Data.MaxBytes 1048576))}}</small>
+  </label>
+  {{end}}
+  <div class="two">
+    <label>{{.Loc.T "field.brand"}}<input name="brand" maxlength="60" value="{{.Data.Form.Value "brand"}}"></label>
+    <label>{{.Loc.T "field.size"}}<input name="size" maxlength="20" value="{{.Data.Form.Value "size"}}"></label>
+  </div>
+  <fieldset>
+    <legend>{{.Loc.T "field.colors"}}</legend>
+    <div class="chips">
+      {{range .Data.Colors}}<label class="chip"><input type="checkbox" name="colors" value="{{.}}" {{if $.Data.Checked "colors" .}}checked{{end}}> <span class="swatch swatch-{{.}}"></span>{{$.Loc.T (printf "color.%s" .)}}</label>{{end}}
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>{{.Loc.T "field.seasons"}}</legend>
+    <div class="chips">
+      {{range .Data.Seasons}}<label class="chip"><input type="checkbox" name="seasons" value="{{.}}" {{if $.Data.Checked "seasons" .}}checked{{end}}> {{$.Loc.T (printf "season.%s" .)}}</label>{{end}}
+    </div>
+  </fieldset>
+  <div class="two">
+    <label>{{.Loc.T "field.status"}}
+      <select name="status">{{range .Data.Statuses}}<option value="{{.}}" {{if eq . ($.Data.Form.Value "status")}}selected{{end}}>{{$.Loc.T (printf "status.%s" .)}}</option>{{end}}</select>
+    </label>
+    <label>{{.Loc.T "field.location"}}
+      <select name="location_id">
+        <option value="">—</option>
+        {{range .Data.Lookups.Locations}}<option value="{{.ID}}" {{if eq (print .ID) ($.Data.Form.Value "location_id")}}selected{{end}}>{{.Name}}</option>{{end}}
+      </select>
+    </label>
+  </div>
+  <div class="two">
+    <label>{{.Loc.T "field.condition"}}
+      <select name="condition">{{range .Data.Conditions}}<option value="{{.}}" {{if eq . ($.Data.Form.Value "condition")}}selected{{end}}>{{$.Loc.T (printf "condition.%s" .)}}</option>{{end}}</select>
+    </label>
+    <label>{{.Loc.T "field.quantity"}}
+      <input name="quantity" type="number" min="1" max="999" value="{{.Data.Form.Value "quantity"}}">
+      {{with .Data.Form.Error "quantity"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+    </label>
+  </div>
+  <div class="two">
+    <label>{{.Loc.T "field.price"}} ({{.Data.Currency}})
+      <input name="price" inputmode="decimal" value="{{.Data.Form.Value "price"}}">
+      {{with .Data.Form.Error "price"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+    </label>
+    <label>{{.Loc.T "field.purchased_at"}}
+      <input name="purchased_at" type="date" value="{{.Data.Form.Value "purchased_at"}}">
+      {{with .Data.Form.Error "purchased_at"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+    </label>
+  </div>
+  <div class="two">
+    <label>{{.Loc.T "field.store"}}<input name="store" maxlength="60" value="{{.Data.Form.Value "store"}}"></label>
+    <label>{{.Loc.T "field.material"}}<input name="material" maxlength="60" value="{{.Data.Form.Value "material"}}"></label>
+  </div>
+  <label>{{.Loc.T "field.tags"}}
+    <input name="tags" list="tags" value="{{.Data.Form.Value "tags"}}" placeholder="{{.Loc.T "items.tags_hint"}}">
+    <datalist id="tags">{{range .Data.Lookups.Tags}}<option value="{{.}}">{{end}}</datalist>
+  </label>
+  <label>{{.Loc.T "field.notes"}}<textarea name="notes" rows="3" maxlength="2000">{{.Data.Form.Value "notes"}}</textarea></label>
+  <div class="row">
+    <button type="submit">{{.Loc.T "action.save"}}</button>
+    <a href="{{if .Data.Item}}/items/{{.Data.Item.ID}}{{else}}/items{{end}}">{{.Loc.T "action.cancel"}}</a>
+  </div>
+</form>
+{{end}}

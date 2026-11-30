@@ -1,0 +1,16 @@
+{{define "title"}}{{.Loc.T "activity.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "activity.title"}}</h1>
+{{if .Data.Entries}}
+<ul class="rows compact">
+  {{range .Data.Entries}}
+  <li>
+    <span class="muted">{{$.Time .CreatedAt}}</span>
+    <span>{{if .UserID}}{{$.Data.Lookups.Owner .UserID ""}}{{else}}{{$.Loc.T "activity.system"}}{{end}}</span>
+    <span>{{$.Loc.T (printf "activity.action.%s" .Action)}} · {{$.Loc.T (printf "activity.entity.%s" .Entity)}}</span>
+    <span>{{if .Link}}<a href="{{.Link}}">{{if .Label}}{{.Label}}{{else}}#{{.EntityID}}{{end}}</a>{{else}}{{.Label}}{{end}}</span>
+  </li>
+  {{end}}
+</ul>
+{{else}}<p class="muted">{{.Loc.T "activity.none"}}</p>{{end}}
+{{end}}

@@ -1,0 +1,30 @@
+{{define "title"}}{{.Loc.T "backup.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "backup.title"}}</h1>
+<p class="muted">{{.Loc.T "backup.intro"}}</p>
+<div class="row">
+  <a class="button" href="/admin/backup/download">{{.Loc.T "backup.download"}}</a>
+  <form method="post" action="/admin/backup/now" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button type="submit">{{.Loc.T "backup.now"}}</button></form>
+  <a class="button" href="/admin/export.csv">{{.Loc.T "backup.csv_export"}}</a>
+</div>
+
+{{if .Data.Backups}}
+<h2>{{.Loc.T "backup.stored"}}</h2>
+<ul class="rows compact">
+  {{range .Data.Backups}}<li><a href="/admin/backup/file?name={{.Name}}">{{.Name}}</a><span class="muted">{{div .Size 1024}} KB</span></li>{{end}}
+</ul>
+{{end}}
+<p class="muted">{{.Loc.T "backup.restore_hint"}} <code>wardrobe restore &lt;file.zip&gt;</code></p>
+
+<h2>{{.Loc.T "backup.csv_import"}}</h2>
+<p class="muted">{{.Loc.T "backup.csv_hint"}}</p>
+{{with .Data.Result}}
+<p class="flash">{{$.Loc.T "backup.imported" (args "count" .Created)}}</p>
+{{if .Errors}}<ul class="rows compact">{{range .Errors}}<li><span class="error">{{.}}</span></li>{{end}}</ul>{{end}}
+{{end}}
+<form method="post" action="/admin/import" enctype="multipart/form-data" class="inline-form">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>{{.Loc.T "backup.csv_file"}}<input type="file" name="csv" accept=".csv,text/csv" required>{{with .Data.Form.Error "csv"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+  <button type="submit">{{.Loc.T "backup.import"}}</button>
+</form>
+{{end}}

@@ -1,0 +1,44 @@
+{{define "title"}}{{.Data.Outfit.Name}}{{end}}
+{{define "content"}}
+{{$o := .Data.Outfit}}
+<div class="row between">
+  <h1>{{$o.Name}}</h1>
+  <div class="row">
+    <a class="button" href="/outfits/{{$o.ID}}/edit">{{.Loc.T "action.edit"}}</a>
+    <form method="post" action="/outfits/{{$o.ID}}/delete" class="inline" data-confirm="{{.Loc.T "outfits.delete_confirm"}}">
+      <input type="hidden" name="csrf" value="{{.CSRF}}"><button type="submit" class="danger">{{.Loc.T "action.delete"}}</button>
+    </form>
+  </div>
+</div>
+<p class="muted">{{range $o.Occasions}}<span class="chip">{{$.Loc.T (printf "occasion.%s" .)}}</span> {{end}}{{.Data.Lookups.Owner $o.OwnerID (.Loc.T "owner.shared")}} · {{.Loc.T "items.wear_count" (args "count" $o.WearCount)}}{{if $o.LastWorn}} · {{.Loc.T "wear.last_worn" (args "date" (.DatePtr $o.LastWorn))}}{{end}}</p>
+{{if $o.Notes}}<p class="notes">{{$o.Notes}}</p>{{end}}
+
+<div class="row">
+  <form method="post" action="/outfits/{{$o.ID}}/wear" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button type="submit">{{.Loc.T "wear.worn_today"}}</button></form>
+  <form method="post" action="/outfits/{{$o.ID}}/wear" class="row"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="date" name="date" required max="{{.Data.Today}}" aria-label="{{.Loc.T "wear.on_date"}}"><button type="submit">{{.Loc.T "wear.log"}}</button></form>
+</div>
+
+<div class="item-detail">
+  <section>
+    {{if $o.PhotoPath}}<a href="/outfits/{{$o.ID}}/photo"><img class="outfit-photo" src="/outfits/{{$o.ID}}/photo?size=thumb" alt="" width="400" height="400"></a>{{end}}
+    <form method="post" action="/outfits/{{$o.ID}}/photo" enctype="multipart/form-data" class="row">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="file" name="photo" accept="image/*" capture="user" required aria-label="{{.Loc.T "outfits.photo"}}">
+      <button type="submit">{{.Loc.T "outfits.set_photo"}}</button>
+    </form>
+  </section>
+  <section>
+    <h2>{{.Loc.T "outfits.items"}}</h2>
+    <ul class="grid">
+      {{range .Data.Items}}
+      <li class="card"><a href="/items/{{.ID}}">
+        {{if .CoverPhotoID}}<img src="/photos/{{deref .CoverPhotoID}}?size=thumb" alt="" loading="lazy" width="400" height="400">{{else}}<div class="placeholder" aria-hidden="true"></div>{{end}}
+        <strong>{{.Name}}</strong>
+        <small class="muted">{{$.Data.Lookups.Category .CategoryID}}{{if ne .Status "active"}} · {{$.Loc.T (printf "status.%s" .Status)}}{{end}}</small>
+      </a></li>
+      {{end}}
+    </ul>
+  </section>
+</div>
+<p><a href="/outfits">{{.Loc.T "action.back"}}</a></p>
+{{end}}

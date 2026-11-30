@@ -1,0 +1,21 @@
+{{define "title"}}{{.Loc.T "join.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "join.title"}}</h1>
+<p>{{.Loc.T "join.intro" (args "name" .Data.Invite.Name "role" (.Loc.T (printf "role.%s" .Data.Invite.Role)))}}</p>
+<form method="post" action="/join/{{.Data.Token}}" class="stack narrow">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>{{.Loc.T "field.email"}}
+    <input name="email" type="email" required autocomplete="email" autofocus value="{{.Data.Form.Value "email"}}">
+    {{with .Data.Form.Error "email"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+  </label>
+  <label>{{.Loc.T "field.password"}}
+    <input name="password" type="password" required minlength="10" autocomplete="new-password">
+    {{with .Data.Form.Error "password"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+  </label>
+  <label>{{.Loc.T "field.password_confirm"}}
+    <input name="password_confirm" type="password" required autocomplete="new-password">
+    {{with .Data.Form.Error "password_confirm"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+  </label>
+  <button type="submit">{{.Loc.T "join.submit"}}</button>
+</form>
+{{end}}

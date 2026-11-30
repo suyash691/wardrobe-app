@@ -1,0 +1,53 @@
+{{define "title"}}{{.Loc.T "wishlist.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "wishlist.title"}}{{if .Data.Total}} <span class="muted">{{.Loc.Money .Data.Total .Data.Currency}}</span>{{end}}</h1>
+
+{{$f := .Data.Form}}
+<form method="post" action="{{if .Data.EditID}}/wishlist/{{.Data.EditID}}{{else}}/wishlist{{end}}" class="stack narrow panel">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <h2>{{if .Data.EditID}}{{.Loc.T "wishlist.edit"}}{{else}}{{.Loc.T "wishlist.add"}}{{end}}</h2>
+  <label>{{.Loc.T "field.name"}}<input name="name" required maxlength="120" value="{{$f.Value "name"}}">{{with $f.Error "name"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+  <label>{{.Loc.T "wishlist.url"}}<input name="url" type="url" inputmode="url" value="{{$f.Value "url"}}">{{with $f.Error "url"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+  <div class="two">
+    <label>{{.Loc.T "field.price"}} ({{.Data.Currency}})<input name="price" inputmode="decimal" value="{{$f.Value "price"}}">{{with $f.Error "price"}}<span class="error">{{$.Loc.T .}}</span>{{end}}</label>
+    <label>{{.Loc.T "wishlist.priority"}}<select name="priority">{{range $p := list "1" "2" "3"}}<option value="{{$p}}" {{if eq $p ($f.Value "priority")}}selected{{end}}>{{$.Loc.T (printf "priority.%s" $p)}}</option>{{end}}</select></label>
+  </div>
+  <label>{{.Loc.T "wishlist.replaces"}}
+    <select name="replaces"><option value="">—</option>{{range .Data.Items}}<option value="{{.ID}}" {{if eq (print .ID) ($f.Value "replaces")}}selected{{end}}>{{.Name}}</option>{{end}}</select>
+  </label>
+  <label>{{.Loc.T "field.notes"}}<input name="notes" maxlength="300" value="{{$f.Value "notes"}}"></label>
+  <div class="row"><button type="submit">{{.Loc.T "action.save"}}</button>{{if .Data.EditID}}<a href="/wishlist">{{.Loc.T "action.cancel"}}</a>{{end}}</div>
+</form>
+
+{{if .Data.Open}}
+<ul class="rows">
+  {{range .Data.Open}}
+  <li>
+    <span><strong>{{if .URL}}<a href="{{.URL}}" rel="noopener noreferrer" target="_blank">{{.Name}}</a>{{else}}{{.Name}}{{end}}</strong> <span class="chip">{{$.Loc.T (printf "priority.%d" .Priority)}}</span>{{if .Notes}}<br><small class="muted">{{.Notes}}</small>{{end}}</span>
+    <span>{{$.Money .PriceCents $.Data.Currency}}</span>
+    <span class="muted">{{$.Data.Lookups.Owner (ptr .UserID) ""}}{{if .ReplacesItemID}} · {{$.Loc.T "wishlist.replaces_short"}} <a href="/items/{{deref .ReplacesItemID}}">{{index $.Data.Lookups.ItemNames (deref .ReplacesItemID)}}</a>{{end}}</span>
+    <span class="row">
+      <a href="/wishlist?edit={{.ID}}">{{$.Loc.T "action.edit"}}</a>
+      <form method="post" action="/wishlist/{{.ID}}/bought" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="add_item" value="1"><button type="submit">{{$.Loc.T "wishlist.bought_add"}}</button></form>
+      <form method="post" action="/wishlist/{{.ID}}/bought" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="link">{{$.Loc.T "wishlist.bought"}}</button></form>
+      <form method="post" action="/wishlist/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="link">{{$.Loc.T "action.remove"}}</button></form>
+    </span>
+  </li>
+  {{end}}
+</ul>
+{{else}}
+<p class="muted">{{.Loc.T "wishlist.empty"}}</p>
+{{end}}
+
+{{if .Data.Bought}}
+<details class="panel">
+  <summary>{{.Loc.T "wishlist.bought_title"}} <span class="muted">{{len .Data.Bought}}</span></summary>
+  <ul class="rows compact">
+    {{range .Data.Bought}}
+    <li><span>{{.Name}}</span><span class="muted">{{$.DatePtr .BoughtAt}}</span>{{if .BoughtItemID}}<a href="/items/{{deref .BoughtItemID}}">{{$.Loc.T "wishlist.view_item"}}</a>{{end}}
+      <form method="post" action="/wishlist/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="link">{{$.Loc.T "action.remove"}}</button></form></li>
+    {{end}}
+  </ul>
+</details>
+{{end}}
+{{end}}

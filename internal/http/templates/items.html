@@ -1,0 +1,121 @@
+{{define "title"}}{{.Loc.T "items.title"}}{{end}}
+{{define "content"}}
+<div class="row between">
+  <h1>{{.Loc.T "items.title"}} <span class="muted">{{.Loc.T "items.count" (args "count" .Data.Total)}}</span></h1>
+  <a class="button" href="/items/new">{{.Loc.T "items.add"}}</a>
+</div>
+
+{{if or .Data.Saved .Data.RawQuery}}
+<div class="row saved">
+  {{range .Data.Saved}}<span class="chip"><a href="{{.URL}}">{{.Name}}</a> <form method="post" action="/filters/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="link" aria-label="{{$.Loc.T "action.remove"}}">×</button></form></span>{{end}}
+  {{if .Data.RawQuery}}
+  <form method="post" action="/filters" class="row">
+    <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="query" value="{{.Data.RawQuery}}">
+    <input name="name" required maxlength="60" placeholder="{{.Loc.T "filter.save_name"}}" aria-label="{{.Loc.T "filter.save_name"}}">
+    <button type="submit">{{.Loc.T "filter.save"}}</button>
+  </form>
+  {{end}}
+</div>
+{{end}}
+<form method="get" action="/items" class="filters">
+  <input type="hidden" name="view" value="{{.Data.View}}">
+  <input type="search" name="q" placeholder="{{.Loc.T "items.search"}}" value="{{.Data.Filter.Query}}" aria-label="{{.Loc.T "items.search"}}">
+  <select name="owner" aria-label="{{.Loc.T "field.owner"}}">
+    <option value="all">{{.Loc.T "filter.any_owner"}}</option>
+    <option value="shared" {{if .Data.Filter.Shared}}selected{{end}}>{{.Loc.T "owner.shared"}}</option>
+    {{range .Data.Lookups.Users}}<option value="{{.ID}}" {{if and $.Data.Filter.OwnerID (eq .ID (deref $.Data.Filter.OwnerID))}}selected{{end}}>{{.Name}}</option>{{end}}
+  </select>
+  <select name="category" aria-label="{{.Loc.T "field.category"}}">
+    <option value="">{{.Loc.T "filter.any_category"}}</option>
+    {{range .Data.Lookups.CategoryOptions}}<option value="{{.ID}}" {{if and $.Data.Filter.CategoryID (eq .ID (deref $.Data.Filter.CategoryID))}}selected{{end}}>{{if .Child}}&nbsp;&nbsp;{{end}}{{.Label}}</option>{{end}}
+  </select>
+  <select name="color" aria-label="{{.Loc.T "field.colors"}}">
+    <option value="">{{.Loc.T "filter.any_color"}}</option>
+    {{range .Data.Colors}}<option value="{{.}}" {{if eq . $.Data.Filter.Color}}selected{{end}}>{{$.Loc.T (printf "color.%s" .)}}</option>{{end}}
+  </select>
+  <select name="season" aria-label="{{.Loc.T "field.seasons"}}">
+    <option value="">{{.Loc.T "filter.any_season"}}</option>
+    {{range .Data.Seasons}}<option value="{{.}}" {{if eq . $.Data.Filter.Season}}selected{{end}}>{{$.Loc.T (printf "season.%s" .)}}</option>{{end}}
+  </select>
+  <select name="location" aria-label="{{.Loc.T "field.location"}}">
+    <option value="">{{.Loc.T "filter.any_location"}}</option>
+    {{range .Data.Lookups.Locations}}<option value="{{.ID}}" {{if and $.Data.Filter.LocationID (eq .ID (deref $.Data.Filter.LocationID))}}selected{{end}}>{{.Name}}</option>{{end}}
+  </select>
+  <select name="status" aria-label="{{.Loc.T "field.status"}}">
+    <option value="">{{.Loc.T "filter.any_status"}}</option>
+    {{range .Data.Statuses}}<option value="{{.}}" {{if eq . $.Data.Filter.Status}}selected{{end}}>{{$.Loc.T (printf "status.%s" .)}}</option>{{end}}
+  </select>
+  <select name="tag" aria-label="{{.Loc.T "field.tags"}}">
+    <option value="">{{.Loc.T "filter.any_tag"}}</option>
+    {{range .Data.Lookups.Tags}}<option value="{{.}}" {{if eq . $.Data.Filter.Tag}}selected{{end}}>{{.}}</option>{{end}}
+  </select>
+  <select name="unworn" aria-label="{{.Loc.T "filter.unworn"}}">
+    <option value="">{{.Loc.T "filter.unworn"}}</option>
+    {{range .Data.UnwornOptions}}<option value="{{.}}" {{if eq . $.Data.Unworn}}selected{{end}}>{{$.Loc.T "filter.unworn_months" (args "count" .)}}</option>{{end}}
+  </select>
+  <select name="sort" aria-label="{{.Loc.T "filter.sort"}}">
+    {{range .Data.Sorts}}<option value="{{.}}" {{if eq . $.Data.Filter.Sort}}selected{{end}}>{{$.Loc.T (printf "sort.%s" .)}}</option>{{end}}
+  </select>
+  <button type="submit">{{.Loc.T "filter.apply"}}</button>
+  <a href="/items">{{.Loc.T "filter.clear"}}</a>
+
+  <span class="views">
+    <a href="{{.Data.ViewURL "grid"}}" {{if eq .Data.View "grid"}}aria-current="true"{{end}}>{{.Loc.T "view.grid"}}</a>
+    <a href="{{.Data.ViewURL "table"}}" {{if eq .Data.View "table"}}aria-current="true"{{end}}>{{.Loc.T "view.table"}}</a>
+  </span>
+</form>
+
+{{if not .Data.Items}}
+  <p class="muted">{{.Loc.T "items.empty"}}</p>
+{{else if eq .Data.View "table"}}
+<form method="post" action="/items/bulk-edit" class="stack">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <input type="hidden" name="return" value="{{.Data.PageURL .Data.Page}}">
+  <div class="row bulk">
+    <label class="row"><input type="checkbox" data-check-all="ids"> {{.Loc.T "bulk.select_all"}}</label>
+    <select name="status" aria-label="{{.Loc.T "field.status"}}"><option value="">{{.Loc.T "field.status"}} —</option>{{range .Data.Statuses}}<option value="{{.}}">{{$.Loc.T (printf "status.%s" .)}}</option>{{end}}</select>
+    <select name="location_id" aria-label="{{.Loc.T "field.location"}}"><option value="">{{.Loc.T "field.location"}} —</option><option value="none">{{.Loc.T "bulk.no_location"}}</option>{{range .Data.Lookups.Locations}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select>
+    <select name="owner" aria-label="{{.Loc.T "field.owner"}}"><option value="">{{.Loc.T "field.owner"}} —</option><option value="shared">{{.Loc.T "owner.shared"}}</option>{{range .Data.Lookups.Users}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select>
+    <select name="category_id" aria-label="{{.Loc.T "field.category"}}"><option value="">{{.Loc.T "field.category"}} —</option>{{range .Data.Lookups.CategoryOptions}}<option value="{{.ID}}">{{if .Child}}&nbsp;&nbsp;{{end}}{{.Label}}</option>{{end}}</select>
+    <input name="tags" placeholder="{{.Loc.T "bulk.add_tags"}}" aria-label="{{.Loc.T "bulk.add_tags"}}">
+    <button type="submit">{{.Loc.T "bulk.apply"}}</button>
+    <button type="submit" formaction="/labels" formmethod="get" name="kind" value="items">{{.Loc.T "bulk.labels"}}</button>
+  </div>
+  <ul class="rows">
+    {{range .Data.Items}}
+    <li>
+      <label class="row"><input type="checkbox" name="ids" value="{{.ID}}">
+        {{if .CoverPhotoID}}<img class="thumb-s" src="/photos/{{deref .CoverPhotoID}}?size=thumb" alt="" loading="lazy">{{end}}
+        <a href="/items/{{.ID}}">{{.Name}}</a>{{if gt .Quantity 1}} ×{{.Quantity}}{{end}}</label>
+      <span><small class="muted">{{$.Loc.T "field.category"}}</small> {{$.Data.Lookups.CategoryFull .CategoryID}}</span>
+      <span><small class="muted">{{$.Loc.T "field.owner"}}</small> {{$.Data.Lookups.Owner .OwnerID ($.Loc.T "owner.shared")}}</span>
+      <span><small class="muted">{{$.Loc.T "field.status"}}</small> {{$.Loc.T (printf "status.%s" .Status)}}</span>
+      {{if .LocationID}}<span><small class="muted">{{$.Loc.T "field.location"}}</small> {{$.Data.Lookups.Location .LocationID}}</span>{{end}}
+      {{if .PriceCents}}<span><small class="muted">{{$.Loc.T "field.price"}}</small> {{$.Money .PriceCents $.Data.Currency}}</span>{{end}}
+      <span><small class="muted">{{$.Loc.T "wear.title"}}</small> {{$.Loc.T "items.wear_count" (args "count" .WearCount)}}{{if .LastWorn}} · {{$.DatePtr .LastWorn}}{{end}}</span>
+    </li>
+    {{end}}
+  </ul>
+</form>
+{{else}}
+<ul class="grid">
+  {{range .Data.Items}}
+  <li class="card">
+    <a href="/items/{{.ID}}">
+      {{if .CoverPhotoID}}<img src="/photos/{{deref .CoverPhotoID}}?size=thumb" alt="" loading="lazy" width="400" height="400">{{else}}<div class="placeholder" aria-hidden="true"></div>{{end}}
+      <strong>{{.Name}}</strong>
+      <small class="muted">{{$.Data.Lookups.Category .CategoryID}} · {{$.Data.Lookups.Owner .OwnerID ($.Loc.T "owner.shared")}}{{if ne .Status "active"}} · {{$.Loc.T (printf "status.%s" .Status)}}{{end}}</small>
+    </a>
+  </li>
+  {{end}}
+</ul>
+{{end}}
+
+{{if gt .Data.Pages 1}}
+<nav class="pager" aria-label="{{.Loc.T "pager.label"}}">
+  {{if gt .Data.Page 1}}<a href="{{.Data.PageURL (sub .Data.Page 1)}}">{{.Loc.T "pager.prev"}}</a>{{end}}
+  <span>{{.Loc.T "pager.page" (args "page" .Data.Page "pages" .Data.Pages)}}</span>
+  {{if lt .Data.Page .Data.Pages}}<a href="{{.Data.PageURL (add .Data.Page 1)}}">{{.Loc.T "pager.next"}}</a>{{end}}
+</nav>
+{{end}}
+{{end}}

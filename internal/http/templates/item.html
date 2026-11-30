@@ -1,0 +1,221 @@
+{{define "title"}}{{.Data.Item.Name}}{{end}}
+{{define "content"}}
+{{$it := .Data.Item}}
+<div class="row between">
+  <h1>{{$it.Name}}{{if gt $it.Quantity 1}} <span class="muted">×{{$it.Quantity}}</span>{{end}}</h1>
+  <div class="row">
+    <a class="button" href="/items/{{$it.ID}}/edit">{{.Loc.T "action.edit"}}</a>
+    <form method="post" action="/items/{{$it.ID}}/duplicate" class="inline">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button type="submit">{{.Loc.T "items.duplicate"}}</button>
+    </form>
+    <form method="post" action="/items/{{$it.ID}}/delete" class="inline" data-confirm="{{.Loc.T "items.delete_confirm"}}">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button type="submit" class="danger">{{.Loc.T "action.delete"}}</button>
+    </form>
+  </div>
+</div>
+
+<div class="item-detail">
+  <section class="photos">
+    {{if .Data.Photos}}
+    <ul class="photo-list">
+      {{range .Data.Photos}}
+      <li>
+        <a href="/photos/{{.ID}}"><img src="/photos/{{.ID}}?size=thumb" alt="" width="400" height="400" loading="lazy"></a>
+        <div class="row">
+          {{if .IsCover}}<span class="muted">{{$.Loc.T "items.cover"}}</span>{{else}}
+          <form method="post" action="/items/{{$it.ID}}/photos/{{.ID}}/cover" class="inline">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <button type="submit" class="link">{{$.Loc.T "items.set_cover"}}</button>
+          </form>{{end}}
+          <form method="post" action="/items/{{$it.ID}}/photos/{{.ID}}/delete" class="inline">
+            <input type="hidden" name="csrf" value="{{$.CSRF}}">
+            <button type="submit" class="link">{{$.Loc.T "action.remove"}}</button>
+          </form>
+        </div>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}<div class="placeholder large" aria-hidden="true"></div>{{end}}
+    <form method="post" action="/items/{{$it.ID}}/photos" enctype="multipart/form-data" class="row">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="file" name="photos" accept="image/*" capture="environment" multiple required aria-label="{{.Loc.T "field.photos"}}">
+      <button type="submit">{{.Loc.T "items.add_photos"}}</button>
+    </form>
+  </section>
+
+  <section class="wear">
+    <h2>{{.Loc.T "wear.title"}}</h2>
+    <p>
+      {{.Loc.T "items.wear_count" (args "count" $it.WearCount)}}{{if $it.LastWorn}} · {{.Loc.T "wear.last_worn" (args "date" (.DatePtr $it.LastWorn))}}{{end}}{{with $it.CostPerWear}} · {{$.Loc.T "wear.cost_per_wear" (args "amount" ($.Money . $.Data.Currency))}}{{end}}
+    </p>
+    <div class="row">
+      <form method="post" action="/items/{{$it.ID}}/wear" class="inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button type="submit">{{.Loc.T "wear.worn_today"}}</button>
+      </form>
+      <form method="post" action="/items/{{$it.ID}}/wear" class="row">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input type="date" name="date" required max="{{.Data.Today}}" aria-label="{{.Loc.T "wear.on_date"}}">
+        <button type="submit">{{.Loc.T "wear.log"}}</button>
+      </form>
+      {{if eq $it.Status "laundry"}}
+      <form method="post" action="/items/bulk" class="inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="ids" value="{{$it.ID}}"><input type="hidden" name="status" value="active"><input type="hidden" name="return" value="/items/{{$it.ID}}">
+        <button type="submit">{{.Loc.T "wear.mark_clean"}}</button>
+      </form>
+      {{else}}
+      <form method="post" action="/items/bulk" class="inline">
+        <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="ids" value="{{$it.ID}}"><input type="hidden" name="status" value="laundry"><input type="hidden" name="return" value="/items/{{$it.ID}}">
+        <button type="submit">{{.Loc.T "wear.to_laundry"}}</button>
+      </form>
+      {{end}}
+    </div>
+    {{if .Data.Wears}}
+    <ul class="rows compact">
+      {{range .Data.Wears}}
+      <li>
+        <span>{{$.Date .WornOn}}</span>
+        <span class="muted">{{$.Data.Lookups.Owner (ptr .UserID) ""}}</span>
+        <form method="post" action="/items/{{$it.ID}}/wear/{{.ID}}/delete" class="inline">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <button type="submit" class="link">{{$.Loc.T "action.remove"}}</button>
+        </form>
+      </li>
+      {{end}}
+    </ul>
+    {{end}}
+  </section>
+
+  <dl class="facts">
+    <dt>{{.Loc.T "field.category"}}</dt><dd>{{.Data.Lookups.CategoryFull $it.CategoryID}}</dd>
+    <dt>{{.Loc.T "field.owner"}}</dt><dd>{{.Data.Lookups.Owner $it.OwnerID (.Loc.T "owner.shared")}}</dd>
+    <dt>{{.Loc.T "field.status"}}</dt><dd>{{.Loc.T (printf "status.%s" $it.Status)}}</dd>
+    {{if $it.LocationID}}<dt>{{.Loc.T "field.location"}}</dt><dd>{{.Data.Lookups.Location $it.LocationID}}</dd>{{end}}
+    {{if $it.Brand}}<dt>{{.Loc.T "field.brand"}}</dt><dd>{{$it.Brand}}</dd>{{end}}
+    {{if $it.Size}}<dt>{{.Loc.T "field.size"}}</dt><dd>{{$it.Size}}</dd>{{end}}
+    {{if $it.Material}}<dt>{{.Loc.T "field.material"}}</dt><dd>{{$it.Material}}</dd>{{end}}
+    {{if $it.Colors}}<dt>{{.Loc.T "field.colors"}}</dt><dd>{{range $it.Colors}}<span class="chip"><span class="swatch swatch-{{.}}"></span>{{$.Loc.T (printf "color.%s" .)}}</span> {{end}}</dd>{{end}}
+    {{if $it.Seasons}}<dt>{{.Loc.T "field.seasons"}}</dt><dd>{{range $it.Seasons}}{{$.Loc.T (printf "season.%s" .)}} {{end}}</dd>{{end}}
+    <dt>{{.Loc.T "field.condition"}}</dt><dd>{{.Loc.T (printf "condition.%s" $it.Condition)}}</dd>
+    {{if $it.PriceCents}}<dt>{{.Loc.T "field.price"}}</dt><dd>{{.Money $it.PriceCents .Data.Currency}}</dd>{{end}}
+    {{if $it.PurchasedAt}}<dt>{{.Loc.T "field.purchased_at"}}</dt><dd>{{.DatePtr $it.PurchasedAt}}</dd>{{end}}
+    {{if $it.Store}}<dt>{{.Loc.T "field.store"}}</dt><dd>{{$it.Store}}</dd>{{end}}
+    {{if $it.Tags}}<dt>{{.Loc.T "field.tags"}}</dt><dd>{{range $it.Tags}}<a class="chip" href="/items?tag={{.}}">{{.}}</a> {{end}}</dd>{{end}}
+    {{if $it.Notes}}<dt>{{.Loc.T "field.notes"}}</dt><dd class="notes">{{$it.Notes}}</dd>{{end}}
+    <dt>{{.Loc.T "items.added"}}</dt><dd>{{.Date $it.CreatedAt}}</dd>
+  </dl>
+</div>
+
+{{if .Data.Disposal}}
+<section id="disposal" class="panel">
+  <h2>{{.Loc.T "disposal.title"}}</h2>
+  <p>{{.Loc.T (printf "disposal.%s" .Data.Disposal.Kind)}} · {{.Date .Data.Disposal.DoneOn}}{{if .Data.Disposal.AmountCents}} · {{.Money .Data.Disposal.AmountCents .Data.Currency}}{{end}}{{if .Data.Disposal.Recipient}} · {{.Data.Disposal.Recipient}}{{end}}</p>
+  {{if .Data.Disposal.Notes}}<p class="notes">{{.Data.Disposal.Notes}}</p>{{end}}
+  <form method="post" action="/items/{{$it.ID}}/dispose/undo" class="inline">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <button type="submit">{{.Loc.T "disposal.undo"}}</button>
+  </form>
+</section>
+{{end}}
+
+<details id="outfits" class="panel" {{if .Data.Outfits}}open{{end}}>
+  <summary>{{.Loc.T "outfits.title"}} <span class="muted">{{len .Data.Outfits}}</span></summary>
+  {{if .Data.Outfits}}
+  <ul class="rows compact">{{range .Data.Outfits}}<li><a href="/outfits/{{.ID}}">{{.Name}}</a><span class="muted">{{$.Loc.T "items.wear_count" (args "count" .WearCount)}}</span></li>{{end}}</ul>
+  {{end}}
+  <p><a href="/outfits/new?item={{$it.ID}}">{{.Loc.T "outfits.new_with_item"}}</a></p>
+</details>
+
+<details id="care" class="panel" {{if or (not .Data.Care.Empty) (eq .Data.FormName "care")}}open{{end}}>
+  <summary>{{.Loc.T "care.title"}}{{if not .Data.Care.Empty}} <span class="muted">{{range .Data.CareFields}}{{$f := .}}{{with $.Data.Care.Get $f}}{{$.Loc.T (printf "care.%s.%s" $f .)}} {{end}}{{end}}</span>{{end}}</summary>
+  <form method="post" action="/items/{{$it.ID}}/care" class="stack">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <div class="two">
+    {{range .Data.CareFields}}{{$f := .}}
+      <label>{{$.Loc.T (printf "care.%s" .)}}
+        <select name="{{.}}"><option value="">—</option>{{range index $.Data.CareOpts .}}<option value="{{.}}" {{if eq . ($.Data.Care.Get $f)}}selected{{end}}>{{$.Loc.T (printf "care.%s.%s" $f .)}}</option>{{end}}</select>
+      </label>
+    {{end}}
+    </div>
+    <label>{{.Loc.T "field.notes"}}<input name="care_notes" maxlength="300" value="{{.Data.Care.Notes}}"></label>
+    <div><button type="submit">{{.Loc.T "action.save"}}</button></div>
+  </form>
+</details>
+
+<details id="repairs" class="panel" {{if or .Data.Repairs (eq .Data.FormName "repair")}}open{{end}}>
+  <summary>{{.Loc.T "repairs.title"}} <span class="muted">{{len .Data.Repairs}}</span></summary>
+  {{if .Data.Repairs}}
+  <ul class="rows compact">
+    {{range .Data.Repairs}}
+    <li><span>{{$.Date .DoneOn}}</span><span>{{.Description}}</span><span>{{$.Money .CostCents $.Data.Currency}}</span>
+      <form method="post" action="/items/{{$it.ID}}/repairs/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="link">{{$.Loc.T "action.remove"}}</button></form></li>
+    {{end}}
+  </ul>
+  {{end}}
+  {{$f := .Data.Form}}{{$is := eq .Data.FormName "repair"}}
+  <form method="post" action="/items/{{$it.ID}}/repairs" class="inline-form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>{{.Loc.T "repairs.description"}}<input name="description" required maxlength="500" value="{{if $is}}{{$f.Value "description"}}{{end}}">{{if $is}}{{with $f.Error "description"}}<span class="error">{{$.Loc.T .}}</span>{{end}}{{end}}</label>
+    <label>{{.Loc.T "repairs.done_on"}}<input type="date" name="done_on" max="{{.Data.Today}}" value="{{if $is}}{{$f.Value "done_on"}}{{else}}{{.Data.Today}}{{end}}">{{if $is}}{{with $f.Error "done_on"}}<span class="error">{{$.Loc.T .}}</span>{{end}}{{end}}</label>
+    <label>{{.Loc.T "repairs.cost"}} ({{.Data.Currency}})<input name="cost" inputmode="decimal" value="{{if $is}}{{$f.Value "cost"}}{{end}}">{{if $is}}{{with $f.Error "cost"}}<span class="error">{{$.Loc.T .}}</span>{{end}}{{end}}</label>
+    <button type="submit">{{.Loc.T "repairs.add"}}</button>
+  </form>
+</details>
+
+<details id="loans" class="panel" {{if or .Data.OpenLoan (eq .Data.FormName "loan")}}open{{end}}>
+  <summary>{{.Loc.T "loans.title"}}{{with .Data.OpenLoan}} <span class="muted">{{$.Loc.T "loans.with" (args "name" .Borrower)}}</span>{{end}}</summary>
+  {{with .Data.OpenLoan}}
+  <p>{{$.Loc.T "loans.lent_to" (args "name" .Borrower "date" ($.Date .LentOn))}}{{if .DueOn}} · {{$.Loc.T "loans.due" (args "date" ($.DatePtr .DueOn))}}{{if .Overdue $.Data.TodayDate}} <strong class="error">{{$.Loc.T "loans.overdue"}}</strong>{{end}}{{end}}</p>
+  <form method="post" action="/items/{{$it.ID}}/return" class="row">
+    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+    <input type="date" name="returned_on" max="{{$.Data.Today}}" value="{{$.Data.Today}}" aria-label="{{$.Loc.T "loans.returned_on"}}">
+    <button type="submit">{{$.Loc.T "loans.mark_returned"}}</button>
+  </form>
+  {{else}}
+  {{$f := .Data.Form}}{{$is := eq .Data.FormName "loan"}}
+  <form method="post" action="/items/{{$it.ID}}/lend" class="inline-form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>{{.Loc.T "loans.borrower"}}<input name="borrower" required maxlength="80" value="{{if $is}}{{$f.Value "borrower"}}{{end}}">{{if $is}}{{with $f.Error "borrower"}}<span class="error">{{$.Loc.T .}}</span>{{end}}{{end}}</label>
+    <label>{{.Loc.T "loans.lent_on"}}<input type="date" name="lent_on" value="{{if $is}}{{$f.Value "lent_on"}}{{else}}{{.Data.Today}}{{end}}">{{if $is}}{{with $f.Error "lent_on"}}<span class="error">{{$.Loc.T .}}</span>{{end}}{{end}}</label>
+    <label>{{.Loc.T "loans.due_on"}}<input type="date" name="due_on" value="{{if $is}}{{$f.Value "due_on"}}{{end}}">{{if $is}}{{with $f.Error "due_on"}}<span class="error">{{$.Loc.T .}}</span>{{end}}{{end}}</label>
+    <button type="submit">{{.Loc.T "loans.lend"}}</button>
+  </form>
+  {{end}}
+  {{if .Data.Loans}}
+  <ul class="rows compact">{{range .Data.Loans}}{{if .ReturnedOn}}<li><span>{{.Borrower}}</span><span class="muted">{{$.Date .LentOn}} → {{$.DatePtr .ReturnedOn}}</span></li>{{end}}{{end}}</ul>
+  {{end}}
+</details>
+
+<details id="purchase" class="panel" {{if or .Data.Purchase.ReceiptPath .Data.Purchase.ReturnBy .Data.Purchase.WarrantyUntil (eq .Data.FormName "purchase")}}open{{end}}>
+  <summary>{{.Loc.T "purchase.title"}}{{with .Data.Purchase.ReturnBy}} <span class="muted">{{$.Loc.T "purchase.return_by_short" (args "date" ($.DatePtr .))}}</span>{{end}}</summary>
+  {{if .Data.Purchase.ReceiptPath}}<p><a href="/items/{{$it.ID}}/receipt"><img class="receipt" src="/items/{{$it.ID}}/receipt?size=thumb" alt="{{.Loc.T "purchase.receipt"}}" width="200" height="200"></a></p>{{end}}
+  {{$f := .Data.Form}}{{$is := eq .Data.FormName "purchase"}}
+  <form method="post" action="/items/{{$it.ID}}/purchase" enctype="multipart/form-data" class="inline-form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>{{.Loc.T "purchase.return_by"}}<input type="date" name="return_by" value="{{if $is}}{{$f.Value "return_by"}}{{else if .Data.Purchase.ReturnBy}}{{.Data.Purchase.ReturnBy.Format "2006-01-02"}}{{end}}">{{if $is}}{{with $f.Error "return_by"}}<span class="error">{{$.Loc.T .}}</span>{{end}}{{end}}</label>
+    <label>{{.Loc.T "purchase.warranty_until"}}<input type="date" name="warranty_until" value="{{if $is}}{{$f.Value "warranty_until"}}{{else if .Data.Purchase.WarrantyUntil}}{{.Data.Purchase.WarrantyUntil.Format "2006-01-02"}}{{end}}">{{if $is}}{{with $f.Error "warranty_until"}}<span class="error">{{$.Loc.T .}}</span>{{end}}{{end}}</label>
+    <label>{{.Loc.T "purchase.receipt"}}<input type="file" name="receipt" accept="image/*" capture="environment">{{if $is}}{{with $f.Error "receipt"}}<span class="error">{{$.Loc.T .}}</span>{{end}}{{end}}</label>
+    <label>{{.Loc.T "field.notes"}}<input name="purchase_notes" maxlength="300" value="{{if $is}}{{$f.Value "purchase_notes"}}{{else}}{{.Data.Purchase.Notes}}{{end}}"></label>
+    <button type="submit">{{.Loc.T "action.save"}}</button>
+  </form>
+</details>
+
+{{if not .Data.Disposal}}
+<details id="dispose" class="panel" {{if eq .Data.FormName "disposal"}}open{{end}}>
+  <summary>{{.Loc.T "disposal.title"}}</summary>
+  {{$f := .Data.Form}}{{$is := eq .Data.FormName "disposal"}}
+  <form method="post" action="/items/{{$it.ID}}/dispose" class="inline-form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>{{.Loc.T "disposal.kind"}}<select name="kind">{{range .Data.Kinds}}<option value="{{.}}" {{if and $is (eq . ($f.Value "kind"))}}selected{{end}}>{{$.Loc.T (printf "disposal.%s" .)}}</option>{{end}}</select></label>
+    <label>{{.Loc.T "disposal.done_on"}}<input type="date" name="done_on" max="{{.Data.Today}}" value="{{if $is}}{{$f.Value "done_on"}}{{else}}{{.Data.Today}}{{end}}">{{if $is}}{{with $f.Error "done_on"}}<span class="error">{{$.Loc.T .}}</span>{{end}}{{end}}</label>
+    <label>{{.Loc.T "disposal.amount"}} ({{.Data.Currency}})<input name="amount" inputmode="decimal" value="{{if $is}}{{$f.Value "amount"}}{{end}}">{{if $is}}{{with $f.Error "amount"}}<span class="error">{{$.Loc.T .}}</span>{{end}}{{end}}</label>
+    <label>{{.Loc.T "disposal.recipient"}}<input name="recipient" maxlength="80" value="{{if $is}}{{$f.Value "recipient"}}{{end}}"></label>
+    <button type="submit">{{.Loc.T "disposal.record"}}</button>
+  </form>
+</details>
+{{end}}
+
+<p><a href="/items">{{.Loc.T "action.back"}}</a></p>
+{{end}}

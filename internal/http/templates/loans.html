@@ -1,0 +1,22 @@
+{{define "title"}}{{.Loc.T "loans.page_title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "loans.page_title"}} <span class="muted">{{len .Data.Loans}}</span></h1>
+{{if .Data.Loans}}
+<ul class="rows">
+  {{range .Data.Loans}}
+  <li>
+    <span><a href="/items/{{.ItemID}}">{{.ItemName}}</a></span>
+    <span><small class="muted">{{$.Loc.T "loans.borrower"}}</small> {{.Borrower}}</span>
+    <span><small class="muted">{{$.Loc.T "loans.lent_on"}}</small> {{$.Date .LentOn}}</span>
+    <span><small class="muted">{{$.Loc.T "loans.due_on"}}</small> {{if .DueOn}}{{$.DatePtr .DueOn}}{{if .Overdue $.Data.Today}} <strong class="error">{{$.Loc.T "loans.overdue"}}</strong>{{end}}{{else}}—{{end}}</span>
+    <form method="post" action="/items/{{.ItemID}}/return" class="inline">
+      <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="return" value="/loans">
+      <button type="submit">{{$.Loc.T "loans.mark_returned"}}</button>
+    </form>
+  </li>
+  {{end}}
+</ul>
+{{else}}
+<p class="muted">{{.Loc.T "loans.none"}}</p>
+{{end}}
+{{end}}

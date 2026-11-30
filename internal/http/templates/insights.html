@@ -1,0 +1,73 @@
+{{define "title"}}{{.Loc.T "insights.title"}}{{end}}
+{{define "content"}}
+{{$in := .Data.In}}
+<div class="row between">
+  <h1>{{.Loc.T "insights.title"}}</h1>
+  <form method="get" action="/insights" class="row">
+    <select name="months" data-autosubmit aria-label="{{.Loc.T "insights.period"}}">
+      {{range .Data.Options}}<option value="{{.}}" {{if eq . $.Data.Months}}selected{{end}}>{{$.Loc.T "insights.months" (args "count" .)}}</option>{{end}}
+    </select>
+    <a class="button" href="/insights/insurance">{{.Loc.T "insights.insurance"}}</a>
+  </form>
+</div>
+
+<ul class="stats">
+  <li><span><strong>{{$in.Items}}</strong><span>{{.Loc.T "home.stat.items"}}</span></span></li>
+  <li><span><strong>{{.Loc.Money $in.ValueCents .Data.Currency}}</strong><span>{{.Loc.T "home.stat.value"}}</span></span></li>
+  <li><span><strong>{{.Loc.Money $in.RepairsCents .Data.Currency}}</strong><span>{{.Loc.T "insights.repairs"}}</span></span></li>
+  <li><span><strong>{{.Loc.Money $in.SoldCents .Data.Currency}}</strong><span>{{.Loc.T "insights.sold"}}</span></span></li>
+  <li><a href="/items?status=active&amp;unworn=120&amp;sort=oldest"><strong>{{$in.NeverWorn}}</strong><span>{{.Loc.T "insights.never_worn"}}</span></a></li>
+</ul>
+
+<div class="columns">
+  <section>
+    <h2>{{.Loc.T "insights.spend_by_month"}}</h2>
+    <ol class="chart" aria-label="{{.Loc.T "insights.spend_by_month"}}">
+      {{range $in.SpendByMonth}}<li><meter value="{{.Cents}}" max="{{if $.Data.MaxSpend}}{{$.Data.MaxSpend}}{{else}}1{{end}}" title="{{$.Loc.Money .Cents $.Data.Currency}}"></meter><span>{{.Label}}</span><small>{{if .Cents}}{{$.Loc.Money .Cents $.Data.Currency}}{{end}}</small></li>{{end}}
+    </ol>
+  </section>
+  <section>
+    <h2>{{.Loc.T "insights.wears_by_month"}}</h2>
+    <ol class="chart" aria-label="{{.Loc.T "insights.wears_by_month"}}">
+      {{range $in.WearsByMonth}}<li><meter value="{{.Count}}" max="{{if $.Data.MaxWears}}{{$.Data.MaxWears}}{{else}}1{{end}}"></meter><span>{{.Label}}</span><small>{{if .Count}}{{.Count}}{{end}}</small></li>{{end}}
+    </ol>
+  </section>
+</div>
+
+<div class="columns">
+  <section>
+    <h2>{{.Loc.T "insights.value_by_owner"}}</h2>
+    <ul class="bars">{{range $in.ByOwnerValue}}<li><span>{{$.Data.Lookups.OwnerKey .Key ($.Loc.T "owner.shared")}}</span><meter value="{{.Cents}}" max="{{if $in.ValueCents}}{{$in.ValueCents}}{{else}}1{{end}}"></meter><strong>{{$.Loc.Money .Cents $.Data.Currency}}</strong></li>{{end}}</ul>
+    <h2>{{.Loc.T "insights.spend_by_owner"}}</h2>
+    <ul class="bars">{{range $in.SpendByOwner}}<li><span>{{$.Data.Lookups.OwnerKey .Key ($.Loc.T "owner.shared")}}</span><meter value="{{.Count}}" max="{{if $in.Items}}{{$in.Items}}{{else}}1{{end}}"></meter><strong>{{$.Loc.Money .Cents $.Data.Currency}}</strong></li>{{else}}<li class="muted">—</li>{{end}}</ul>
+  </section>
+  <section>
+    <h2>{{.Loc.T "insights.colors"}}</h2>
+    <ul class="bars">{{range $in.ByColor}}<li><a href="/items?color={{.Key}}"><span class="swatch swatch-{{.Key}}"></span> {{$.Loc.T (printf "color.%s" .Key)}}</a><meter value="{{.Count}}" max="{{$.Data.MaxColor}}"></meter><strong>{{.Count}}</strong></li>{{end}}</ul>
+  </section>
+  <section>
+    <h2>{{.Loc.T "insights.brands"}}</h2>
+    <ul class="bars">{{range $in.ByBrand}}<li><a href="/items?q={{.Key}}">{{.Key}}</a><meter value="{{.Count}}" max="{{$.Data.MaxBrand}}"></meter><strong>{{.Count}}</strong></li>{{else}}<li class="muted">—</li>{{end}}</ul>
+    <h2>{{.Loc.T "insights.condition"}}</h2>
+    <ul class="bars">{{range $in.ByCondition}}<li><span>{{$.Loc.T (printf "condition.%s" .Key)}}</span><meter value="{{.Count}}" max="{{$in.Items}}"></meter><strong>{{.Count}}</strong></li>{{end}}</ul>
+  </section>
+</div>
+
+<div class="columns">
+  <section><h2>{{.Loc.T "insights.most_worn"}}</h2>{{template "mini_list" (dict "Items" $in.MostWorn "Root" $ "Mode" "wears")}}</section>
+  <section><h2>{{.Loc.T "insights.best_value"}}</h2>{{template "mini_list" (dict "Items" $in.BestValue "Root" $ "Mode" "cpw")}}</section>
+  <section><h2>{{.Loc.T "insights.worst_value"}}</h2>{{template "mini_list" (dict "Items" $in.WorstValue "Root" $ "Mode" "cpw")}}</section>
+</div>
+{{end}}
+
+{{define "mini_list"}}
+{{$r := .Root}}{{$mode := .Mode}}
+{{if .Items}}
+<ul class="rows compact">
+  {{range .Items}}
+  <li><span class="row">{{if .CoverPhotoID}}<img class="thumb-s" src="/photos/{{deref .CoverPhotoID}}?size=thumb" alt="" loading="lazy">{{end}}<a href="/items/{{.ID}}">{{.Name}}</a></span>
+    <span class="muted">{{if eq $mode "cpw"}}{{with .CostPerWear}}{{$r.Loc.T "wear.cost_per_wear" (args "amount" ($r.Money . $r.Data.Currency))}}{{end}}{{else}}{{$r.Loc.T "items.wear_count" (args "count" .WearCount)}}{{end}}</span></li>
+  {{end}}
+</ul>
+{{else}}<p class="muted">—</p>{{end}}
+{{end}}

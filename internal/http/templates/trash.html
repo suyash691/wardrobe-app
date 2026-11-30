@@ -1,0 +1,25 @@
+{{define "title"}}{{.Loc.T "trash.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "trash.title"}} <span class="muted">{{.Loc.T "items.count" (args "count" (len .Data.Items))}}</span></h1>
+<p class="muted">{{.Loc.T "trash.intro" (args "days" .Data.Days)}}</p>
+{{if .Data.Items}}
+<ul class="rows">
+  {{range .Data.Items}}
+  <li>
+    <span class="row">{{if .CoverPhotoID}}<img class="thumb-s" src="/photos/{{deref .CoverPhotoID}}?size=thumb" alt="">{{end}}<strong>{{.Name}}</strong> <span class="muted">{{$.Data.Lookups.Category .CategoryID}} · {{$.Data.Lookups.Owner .OwnerID ($.Loc.T "owner.shared")}}</span></span>
+    <span><small class="muted">{{$.Loc.T "trash.deleted_on"}}</small> {{$.DatePtr .DeletedAt}}</span>
+    <span class="row">
+      <form method="post" action="/trash/{{.ID}}/restore" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit">{{$.Loc.T "trash.restore"}}</button></form>
+      <form method="post" action="/trash/{{.ID}}/purge" class="inline" data-confirm="{{$.Loc.T "trash.purge_confirm"}}"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="danger">{{$.Loc.T "trash.purge"}}</button></form>
+    </span>
+  </li>
+  {{end}}
+</ul>
+<form method="post" action="/trash/empty" data-confirm="{{.Loc.T "trash.empty_confirm"}}">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <button type="submit" class="danger">{{.Loc.T "trash.empty"}}</button>
+</form>
+{{else}}
+<p class="muted">{{.Loc.T "trash.none"}}</p>
+{{end}}
+{{end}}

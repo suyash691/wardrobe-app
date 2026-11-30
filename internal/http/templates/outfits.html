@@ -1,0 +1,46 @@
+{{define "title"}}{{.Loc.T "outfits.title"}}{{end}}
+{{define "content"}}
+<div class="row between">
+  <h1>{{.Loc.T "outfits.title"}} <span class="muted">{{len .Data.Outfits}}</span></h1>
+  <a class="button" href="/outfits/new">{{.Loc.T "outfits.add"}}</a>
+</div>
+<form method="get" action="/outfits" class="filters">
+  <select name="occasion" data-autosubmit aria-label="{{.Loc.T "outfits.occasion"}}">
+    <option value="">{{.Loc.T "outfits.any_occasion"}}</option>
+    {{range .Data.Occasions}}<option value="{{.}}" {{if eq . $.Data.Occasion}}selected{{end}}>{{$.Loc.T (printf "occasion.%s" .)}}</option>{{end}}
+  </select>
+</form>
+
+{{with .Data.Weather}}<p class="muted">{{$.Loc.T "outfits.weather" (args "min" .MinC "max" .MaxC "season" ($.Loc.T (printf "season.%s" .Season)))}}{{if .Rainy}} · {{$.Loc.T "outfits.rain"}}{{end}}</p>{{end}}
+{{if .Data.Suggested}}
+<h2>{{.Loc.T "outfits.suggested"}}</h2>
+<ul class="grid">
+  {{range .Data.Suggested}}{{template "outfit_card" (dict "O" . "Root" $)}}{{end}}
+</ul>
+{{end}}
+
+{{if .Data.Outfits}}
+<h2>{{.Loc.T "outfits.all"}}</h2>
+<ul class="grid">
+  {{range .Data.Outfits}}{{template "outfit_card" (dict "O" . "Root" $)}}{{end}}
+</ul>
+{{else}}
+<p class="muted">{{.Loc.T "outfits.empty"}}</p>
+{{end}}
+{{end}}
+
+{{define "outfit_card"}}
+{{$o := .O}}{{$r := .Root}}
+<li class="card">
+  <a href="/outfits/{{$o.ID}}">
+    {{if $o.ThumbPath}}<img src="/outfits/{{$o.ID}}/photo?size=thumb" alt="" loading="lazy" width="400" height="400">
+    {{else}}<div class="mosaic">{{range $i, $id := $o.ItemIDs}}{{if lt $i 4}}{{with index $r.Data.Items $id}}{{if .CoverPhotoID}}<img src="/photos/{{deref .CoverPhotoID}}?size=thumb" alt="" loading="lazy">{{else}}<span class="placeholder"></span>{{end}}{{end}}{{end}}{{end}}</div>{{end}}
+    <strong>{{$o.Name}}</strong>
+    <small class="muted">{{len $o.ItemIDs}} · {{$r.Loc.T "items.wear_count" (args "count" $o.WearCount)}}{{if $o.LastWorn}} · {{$r.DatePtr $o.LastWorn}}{{end}}</small>
+  </a>
+  <form method="post" action="/outfits/{{$o.ID}}/wear" class="inline">
+    <input type="hidden" name="csrf" value="{{$r.CSRF}}"><input type="hidden" name="return" value="/outfits">
+    <button type="submit" class="link">{{$r.Loc.T "wear.worn_today"}}</button>
+  </form>
+</li>
+{{end}}

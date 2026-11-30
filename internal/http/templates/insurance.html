@@ -1,0 +1,22 @@
+{{define "title"}}{{.Loc.T "insurance.title"}}{{end}}
+{{define "content"}}
+<div class="row between no-print">
+  <h1>{{.Loc.T "insurance.title"}}</h1>
+  <button type="button" data-print>{{.Loc.T "insurance.print"}}</button>
+</div>
+<section class="print-sheet">
+  <h1 class="print-only">{{.Loc.T "insurance.title"}}</h1>
+  <p class="muted">{{if .Data.Household}}{{.Data.Household.Name}} · {{end}}{{.Loc.T "insurance.generated" (args "date" (.Date .Data.Generated))}} · {{.Loc.T "items.count" (args "count" (len .Data.Rows))}} · {{.Loc.T "insurance.total" (args "amount" (.Loc.Money .Data.Total .Data.Currency))}}</p>
+  <ul class="rows inventory">
+    {{range .Data.Rows}}
+    <li>
+      <span class="row">{{if .Item.CoverPhotoID}}<img class="thumb-m" src="/photos/{{deref .Item.CoverPhotoID}}?size=thumb" alt="">{{end}}<span><strong>{{.Item.Name}}</strong>{{if gt .Item.Quantity 1}} ×{{.Item.Quantity}}{{end}}<br><small class="muted">{{.Category}}{{if .Item.Brand}} · {{.Item.Brand}}{{end}}{{if .Item.Size}} · {{.Item.Size}}{{end}}</small></span></span>
+      <span><small class="muted">{{$.Loc.T "field.owner"}}</small> {{if .Owner}}{{.Owner}}{{else}}{{$.Loc.T "owner.shared"}}{{end}}</span>
+      <span><small class="muted">{{$.Loc.T "field.location"}}</small> {{.Location}}</span>
+      <span><small class="muted">{{$.Loc.T "field.purchased_at"}}</small> {{$.DatePtr .Item.PurchasedAt}}{{if .Item.Store}} · {{.Item.Store}}{{end}}</span>
+      <span><small class="muted">{{$.Loc.T "field.price"}}</small> <strong>{{$.Money .Item.PriceCents $.Data.Currency}}</strong></span>
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{end}}

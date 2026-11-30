@@ -1,0 +1,21 @@
+{{define "title"}}{{.Loc.T "account.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "account.title"}}</h1>
+<p class="muted">{{.User.Email}} · {{.Loc.T (printf "role.%s" .User.Role)}}</p>
+<form method="post" action="/account" class="stack narrow">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label>{{.Loc.T "field.name"}}
+    <input name="name" required autocomplete="name" value="{{.Data.Form.Value "name"}}">
+    {{with .Data.Form.Error "name"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+  </label>
+  <label>{{.Loc.T "account.locale"}}
+    <select name="locale">
+      <option value="" {{if eq "" (.Data.Form.Value "locale")}}selected{{end}}>{{.Loc.T "account.locale.household"}}</option>
+      {{range .Data.Locales}}<option value="{{.}}" {{if eq . ($.Data.Form.Value "locale")}}selected{{end}}>{{.}}</option>{{end}}
+    </select>
+    {{with .Data.Form.Error "locale"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+  </label>
+  <button type="submit">{{.Loc.T "action.save"}}</button>
+</form>
+<p><a href="/account/password">{{.Loc.T "account.change_password"}}</a> · <a href="/account/notifications">{{.Loc.T "notify.title"}}</a></p>
+{{end}}

@@ -1,0 +1,28 @@
+{{define "title"}}{{.Loc.T "laundry.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "laundry.title"}} <span class="muted">{{.Loc.T "items.count" (args "count" (len .Data.Items))}}</span></h1>
+{{if not .Data.Items}}
+  <p class="muted">{{.Loc.T "laundry.empty"}}</p>
+{{else}}
+<form method="post" action="/items/bulk" class="stack">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <input type="hidden" name="status" value="active">
+  <input type="hidden" name="return" value="/laundry">
+  <ul class="rows">
+    {{range .Data.Items}}
+    <li>
+      <label class="row"><input type="checkbox" name="ids" value="{{.ID}}" checked>
+        {{if .CoverPhotoID}}<img class="thumb-s" src="/photos/{{deref .CoverPhotoID}}?size=thumb" alt="" loading="lazy">{{end}}
+        <a href="/items/{{.ID}}">{{.Name}}</a></label>
+      <span class="muted">{{$.Data.Lookups.Owner .OwnerID ($.Loc.T "owner.shared")}} · {{$.Data.Lookups.Category .CategoryID}}</span>
+    </li>
+    {{end}}
+  </ul>
+  <div class="row">
+    <button type="submit">{{.Loc.T "laundry.mark_clean"}}</button>
+    <span class="muted">{{.Loc.T "laundry.hint"}}</span>
+  </div>
+</form>
+{{end}}
+<p><a href="/items?view=table">{{.Loc.T "laundry.add_more"}}</a></p>
+{{end}}

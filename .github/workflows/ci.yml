@@ -1,0 +1,122 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    lint:
+        name: Lint
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-go@v5
+            with:
+                go-version-file: go.mod
+                cache:true
+            - name: gofmt
+            run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+            - name: go vet
+            run: go vet ./..
+            - name: golangci-lint
+            uses: golangci/golangci-lint-action@v8
+            with:
+                version: latest
+            - name: govulncheck
+            run: |
+                go install golang.org/x/vuln/cmd/govulncheck@latest
+                govulncheck ./...
+
+    test:
+        name: Test and code coverage
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-go@v5
+            with:
+                go-version-file: go.mod
+                cache: true
+            - name: Test
+            run: go test -race -covermode=atmoic -coverprofile=coverage.out ./...
+            - name: Fuzz smoke
+            run: go test ./internal/i8n -run='^$' -fuzz=FuzzParseMessage -fuzztime=10s
+            - name: Upload coverage
+            uses: codecov/codecov-action@v5
+            with:
+                files: coverage.out
+                flags: unit
+                fail_ci_if_error: true
+                use_oidc: true
+            - name: Generate test results
+            if: ${{ !cancelled() }}
+            run: |
+                go install gotest.tools/gotestsum@latest
+                gotestsum --junitfile junit.xml -- ./... >/dev/null 2>&1 || true
+            - uses: codecov/test-results-action@v1
+            if: ${{ !cancelled() }}
+            with:
+                files: junit.xml
+                use_oidc: true
+
+    build:
+        name: Build ${{ matrix.goos }}/${{ matrix.goarch }}
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { goos: linux, goarch: amd64 }
+                    - { goos: linux, goarch: arm64 }
+                    - { goos: darwin, goarch: amd64 }
+                    - { goos: darwin, goarch: arm64 }
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-go@v5
+            with:
+                go-version-file: go.mod
+                cache: true
+            - name: go build
+            env:
+                GOOS: ${{ matrix.goos }}
+                GOARCH: ${{ matrix.goarch }}
+            run: go build -trimpath -ldflags "-s -w" -o /dev/null ./cmd/wardrobe
+
+    docker:
+        name: Container build
+        runs-on: ubuntu-latest
+        needs: [lint, build, test]
+        steps:
+            - uses: actions/checkout@v4
+            - uses: docker/setup-buildx-action@v3
+            - name: Build image
+            uses: docker/build-push-action@v6
+            with:
+                context: .
+                load: true
+                tags: wardrobe:ci
+                build-args: |
+                    VERSION=${{ github.sha }}
+                    COMMIT=${{ github.sha }}
+                cache-from: type=gha
+                cache-to: type=gha,mode=max
+            - name: Smoke test
+            run: |
+                docker run -d --name w -p 127.0.0.1:8080:8080 wardrobe:ci
+                for i in $(seq 1 30); do
+                    if curl -fsS http://127.0.0.1:8080/healthz; then echo; ok= 1; break; fi
+                    fi
+                    sleep 1
+                done
+                docker logs w
+                test "$ok" = 1
+                docker exec w /wardrobe healthcheck
+                curl -fsS -H 'Accept-Language: en-x-pseudo' http://127.0.0.1:8080/ | grep -q '\]'
+                docker rm -f w

@@ -1,0 +1,16 @@
+{{define "title"}}{{.Loc.T "twofactor.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "twofactor.title"}}</h1>
+<p>{{.Loc.T "twofactor.intro"}}</p>
+<form method="post" action="/login/2fa" class="stack narrow">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <input type="hidden" name="next" value="{{.Data.Next}}">
+  <label>{{.Loc.T "twofactor.code"}}
+    <input name="code" inputmode="numeric" autocomplete="one-time-code" required autofocus value="{{.Data.Form.Value "code"}}">
+    {{with .Data.Form.Error "code"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+  </label>
+  <p class="muted">{{.Loc.T "twofactor.recovery_hint"}}</p>
+  <button type="submit">{{.Loc.T "twofactor.submit"}}</button>
+  <p><a href="/login">{{.Loc.T "action.cancel"}}</a></p>
+</form>
+{{end}}

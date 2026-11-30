@@ -1,0 +1,28 @@
+{{define "title"}}{{.Loc.T "notify.title"}}{{end}}
+{{define "content"}}
+<h1>{{.Loc.T "notify.title"}}</h1>
+<p class="muted">{{.Loc.T "notify.intro"}}</p>
+{{if .Data.Channels}}
+<ul class="rows">
+  {{range .Data.Channels}}
+  <li>
+    <span><strong>{{$.Loc.T (printf "notify.kind.%s" .Kind)}}</strong><br><small class="muted"><code>{{.URL}}</code></small></span>
+    <span class="row">
+      <form method="post" action="/account/notifications/{{.ID}}/test" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit">{{$.Loc.T "notify.test"}}</button></form>
+      <form method="post" action="/account/notifications/{{.ID}}/delete" class="inline"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button type="submit" class="link">{{$.Loc.T "action.remove"}}</button></form>
+    </span>
+  </li>
+  {{end}}
+</ul>
+{{else}}<p class="muted">{{.Loc.T "notify.none"}}</p>{{end}}
+
+{{$f := .Data.Form}}
+<form method="post" action="/account/notifications" class="stack narrow panel">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <h2>{{.Loc.T "notify.add"}}</h2>
+  <label>{{.Loc.T "notify.kind"}}<select name="kind">{{range .Data.Kinds}}<option value="{{.}}" {{if eq . ($f.Value "kind")}}selected{{end}}>{{$.Loc.T (printf "notify.kind.%s" .)}}</option>{{end}}</select></label>
+  <label>{{.Loc.T "notify.url"}}<input name="url" type="url" required inputmode="url" value="{{$f.Value "url"}}">{{with $f.Error "url"}}<span class="error">{{$.Loc.T .}}</span>{{end}}
+    <small class="muted">{{.Loc.T "notify.url_hint"}}</small></label>
+  <div><button type="submit">{{.Loc.T "notify.add"}}</button></div>
+</form>
+{{end}}
