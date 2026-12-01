@@ -22,7 +22,7 @@
     <ul class="photo-list">
       {{range .Data.Photos}}
       <li>
-        <a href="/photos/{{.ID}}"><img src="/photos/{{.ID}}?size=thumb" alt="" width="400" height="400" loading="lazy"></a>
+        <a href="/photos/{{.ID}}"><img src="/photos/{{.ID}}?size=thumb" alt="{{$.Loc.T "item.photo_alt" (args "name" $it.Name)}}" width="400" height="400" loading="lazy"></a>
         <div class="row">
           {{if .IsCover}}<span class="muted">{{$.Loc.T "items.cover"}}</span>{{else}}
           <form method="post" action="/items/{{$it.ID}}/photos/{{.ID}}/cover" class="inline">

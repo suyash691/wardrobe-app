@@ -14,35 +14,45 @@
 <body>
   <a class="skip" href="#main">{{.Loc.T "nav.skip_to_content"}}</a>
   <header class="top">
-    <a class="brand" href="/">{{.Loc.T "app.name"}}</a>
-    <nav>
+    <a class="brand" href="/"><img src="/static/icon.svg" alt="" width="26" height="26">{{.Loc.T "app.name"}}</a>
+    <nav aria-label="{{.Loc.T "nav.label"}}">
       {{if .User}}
-        <span class="who">{{.User.Name}}</span>
-        <a href="/items">{{.Loc.T "nav.items"}}</a>
-        <a href="/outfits">{{.Loc.T "nav.outfits"}}</a>
-        <a href="/laundry">{{.Loc.T "nav.laundry"}}</a>
-        <a href="/wishlist">{{.Loc.T "nav.wishlist"}}</a>
-        <a href="/loans">{{.Loc.T "nav.loans"}}</a>
-        <a href="/trips">{{.Loc.T "nav.trips"}}</a>
-        <a href="/reminders">{{.Loc.T "nav.reminders"}}</a>
-        <a href="/insights">{{.Loc.T "nav.insights"}}</a>
-        <a href="/activity">{{.Loc.T "nav.activity"}}</a>
-        <a href="/locations">{{.Loc.T "nav.locations"}}</a>
-        <a href="/trash">{{.Loc.T "nav.trash"}}</a>
-        <a href="/account">{{.Loc.T "nav.account"}}</a>
-        <a href="/account/security">{{.Loc.T "nav.security"}}</a>
-        <a href="/account/sessions">{{.Loc.T "nav.sessions"}}</a>
-        {{if .User.IsAdmin}}<a href="/admin/users">{{.Loc.T "nav.users"}}</a> <a href="/admin/backup">{{.Loc.T "nav.backup"}}</a> <a href="/admin/settings">{{.Loc.T "nav.settings"}}</a>{{end}}
-        <form method="post" action="/logout" class="inline">
-          <input type="hidden" name="csrf" value="{{.CSRF}}">
-          <button type="submit" class="link">{{.Loc.T "nav.logout"}}</button>
-        </form>
+        <a href="/items" {{if eq .Path "/items"}}aria-current="page"{{end}}>{{.Loc.T "nav.items"}}</a>
+        <a href="/outfits" {{if eq .Path "/outfits"}}aria-current="page"{{end}}>{{.Loc.T "nav.outfits"}}</a>
+        <a href="/laundry" {{if eq .Path "/laundry"}}aria-current="page"{{end}}>{{.Loc.T "nav.laundry"}}</a>
+        <a href="/insights" {{if eq .Path "/insights"}}aria-current="page"{{end}}>{{.Loc.T "nav.insights"}}</a>
+        <details class="menu">
+          <summary>{{.Loc.T "nav.more"}}</summary>
+          <div>
+            <a href="/wishlist">{{.Loc.T "nav.wishlist"}}</a>
+            <a href="/loans">{{.Loc.T "nav.loans"}}</a>
+            <a href="/trips">{{.Loc.T "nav.trips"}}</a>
+            <a href="/reminders">{{.Loc.T "nav.reminders"}}</a>
+            <a href="/activity">{{.Loc.T "nav.activity"}}</a>
+            <a href="/locations">{{.Loc.T "nav.locations"}}</a>
+            <a href="/trash">{{.Loc.T "nav.trash"}}</a>
+          </div>
+        </details>
+        <details class="menu">
+          <summary class="who">{{.User.Name}}</summary>
+          <div>
+            <a href="/account">{{.Loc.T "nav.account"}}</a>
+            <a href="/account/security">{{.Loc.T "nav.security"}}</a>
+            <a href="/account/sessions">{{.Loc.T "nav.sessions"}}</a>
+            {{if .User.IsAdmin}}<hr><a href="/admin/users">{{.Loc.T "nav.users"}}</a><a href="/admin/backup">{{.Loc.T "nav.backup"}}</a><a href="/admin/settings">{{.Loc.T "nav.settings"}}</a>{{end}}
+            <hr>
+            <form method="post" action="/logout">
+              <input type="hidden" name="csrf" value="{{.CSRF}}">
+              <button type="submit" class="link">{{.Loc.T "nav.logout"}}</button>
+            </form>
+          </div>
+        </details>
       {{else if ne .Path "/setup"}}
         <a href="/login">{{.Loc.T "nav.login"}}</a>
       {{end}}
     </nav>
     <form method="get" class="lang">
-      <label for="lang">{{.Loc.T "lang.switch.label"}}</label>
+      <label for="lang" class="visually-hidden">{{.Loc.T "lang.switch.label"}}</label>
       <select id="lang" name="lang" data-autosubmit>
         {{range .Langs}}<option value="{{.}}" {{if eq . $.Lang}}selected{{end}}>{{.}}</option>{{end}}
       </select>
