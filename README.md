@@ -108,4 +108,4 @@ docker compose up -d          # http://127.0.0.1:8080
 ## Testing a live server
 
 - `scripts/smoke.sh <base-url>`: curl flow for setup → invite → join.
-- `node scripts/e2e.mjs <base-url> [shots-dir]`: Playwright on a Pixel 7 viewport in the pseudo-locale: setup → add item with photo → grid → search → outfits, trips, reminders, API token, TOTP setup page, asserting the 400px thumbnail and single vertical scroll on every page. Needs `npm i playwright-core` and `CHROME_PATH` pointing at a Chromium build (or a Playwright browser install).
+- `node scripts/e2e.mjs <base-url> [shots-dir]`: Playwright on a Pixel 7 viewport in the pseudo-locale: setup → add item with photo → grid → search → outfits, trips, reminders, API token, TOTP setup page, asserting the 400px thumbnail and single vertical scroll on every page. Needs `npm i playwright-core axe-core` and `CHROME_PATH` pointing at a Chromium build (or a Playwright browser install).

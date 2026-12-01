@@ -22,6 +22,17 @@ document.addEventListener('change', function (e) {
 document.addEventListener('click', function (e) {
   var el = e.target.closest && e.target.closest('[data-print]');
   if (el) window.print();
+  document.querySelectorAll('details.menu[open]').forEach(function (menu) {
+    if (!menu.contains(e.target)) menu.removeAttribute('open');
+  });
+});
+
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  document.querySelectorAll('details.menu[open]').forEach(function (menu) {
+    menu.removeAttribute('open');
+    menu.querySelector('summary').focus();
+  });
 });
 
 if ('serviceWorker' in navigator) {

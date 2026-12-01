@@ -2,8 +2,12 @@
 // Usage: node scripts/e2e.mjs http://127.0.0.1:8080 [screenshot-dir]
 // Needs playwright-core resolvable (npm i playwright-core) and a Playwright Chromium.
 import { chromium, devices } from 'playwright-core';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createRequire } from 'node:module';
+
+// axe-core audits every swept page against WCAG 2.1 level A (plus 2.0 A).
+const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 
 const base = process.argv[2] || 'http://127.0.0.1:8080';
 const shots = process.argv[3] || '';
@@ -14,7 +18,8 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
 // CHROME_PATH lets a host use an already-downloaded Chromium build.
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
-const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: 'en-x-pseudo' });
+// bypassCSP only so the axe script can be injected; the app's CSP is still asserted by the Go tests.
+const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: 'en-x-pseudo', bypassCSP: true });
 const page = await ctx.newPage();
 const snap = async (name) => shots && page.screenshot({ path: join(shots, name + '.png'), fullPage: true });
 const fail = (msg) => { console.error('FAIL:', msg); process.exit(1); };
@@ -47,7 +52,7 @@ await snap('04-detail');
 const thumbs = await page.locator('img[src*="?size=thumb"]').count();
 if (thumbs !== 1) fail('expected 1 photo on detail, got ' + thumbs);
 const img = page.locator('img[src*="?size=thumb"]').first();
-const natural = await img.evaluate((el) => [el.naturalWidth, el.naturalHeight]);
+const natural = await img.evaluate((el) => el.complete && el.naturalWidth ? [el.naturalWidth, el.naturalHeight] : new Promise((r) => { el.addEventListener('load', () => r([el.naturalWidth, el.naturalHeight]), { once: true }); el.scrollIntoView(); }));
 if (natural[0] !== 400 || natural[1] !== 400) fail('thumb not 400x400: ' + natural);
 
 const body = await page.textContent('body');
@@ -144,13 +149,40 @@ if (!(await page.textContent('body')).includes('Home Assistant')) fail('API toke
 const pages = ['/', '/items', '/items?view=table', '/items?status=active&view=table', firstItem, firstItem + '/edit', '/items/new', '/laundry', '/locations', '/account', '/account/password', '/account/sessions', '/admin/users',
   '/outfits', '/outfits/new', outfitUrl, outfitUrl + '/edit', '/wishlist', '/loans', '/trash', '/trips', tripUrl, '/reminders', '/account/notifications', '/admin/backup',
   '/insights', '/insights/insurance', '/activity', '/labels?kind=locations', '/admin/settings', '/account/security', '/forgot', '/offline'];
-const widths = [320, 412, 768, 1280];
+// CSS-pixel viewports: phones 2020-2026 (HD+ and up), tablets, 1080p at
+// 200/150/125/100 % scale, Apple laptops and displays at their defaults, and
+// 1440p/4K at common scales.
+const viewports = [
+  { w: 360, h: 780, name: 'phone-360 (Galaxy A/S FHD+)' },
+  { w: 375, h: 667, name: 'phone-375 (iPhone SE)' },
+  { w: 390, h: 844, name: 'phone-390 (iPhone 12-14)' },
+  { w: 393, h: 852, name: 'phone-393 (Pixel 7/8, iPhone 15 Pro)' },
+  { w: 412, h: 915, name: 'phone-412 (Pixel 7 Pro)' },
+  { w: 430, h: 932, name: 'phone-430 (iPhone Pro Max)' },
+  { w: 480, h: 1040, name: 'phone-480 (Galaxy Ultra large text)' },
+  { w: 768, h: 1024, name: 'tablet-768 (iPad portrait)' },
+  { w: 820, h: 1180, name: 'tablet-820 (iPad 10)' },
+  { w: 960, h: 540, name: '1080p @200%' },
+  { w: 1024, h: 768, name: 'tablet-1024 (iPad landscape)' },
+  { w: 1280, h: 720, name: '1080p @150%' },
+  { w: 1440, h: 900, name: 'MacBook Air 13 (scaled)' },
+  { w: 1470, h: 956, name: 'MacBook Air 13/15 default' },
+  { w: 1512, h: 982, name: 'MacBook Pro 14 default' },
+  { w: 1536, h: 864, name: '1080p @125%' },
+  { w: 1707, h: 960, name: '1440p @150%' },
+  { w: 1728, h: 1117, name: 'MacBook Pro 16 default' },
+  { w: 1920, h: 1080, name: '1080p @100% / 4K @200%' },
+  { w: 2240, h: 1260, name: 'iMac 24 default' },
+  { w: 2560, h: 1440, name: '1440p @100% / 5K @200%' },
+  { w: 3840, h: 2160, name: '4K @100%' },
+];
 const problems = [];
 async function checkLayout(w, label) {
   const res = await page.evaluate(() => {
     const root = document.documentElement;
     const out = { pageOverflow: root.scrollWidth > root.clientWidth, scrollers: [] };
     for (const el of document.querySelectorAll('body *')) {
+      if (el.closest('details:not([open]) > :not(summary)')) continue;
       const cs = getComputedStyle(el);
       const scrollsX = (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 1;
       const scrollsY = (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1 && el.tagName !== 'TEXTAREA' && el.tagName !== 'SELECT';
@@ -160,10 +192,26 @@ async function checkLayout(w, label) {
     return out;
   });
   if (res.pageOverflow || res.scrollers.length) problems.push(`${w}px ${label}: ${res.pageOverflow ? 'page scrolls sideways; ' : ''}${res.scrollers.join(', ')}`);
-  if (shots && w === 412) await snap('sweep' + label.replace(/[^a-z0-9]+/gi, '_'));
+  const header = await page.evaluate(() => {
+    const nav = document.querySelector('.top nav');
+    const first = nav && nav.querySelector('a, summary');
+    return { h: document.querySelector('.top').getBoundingClientRect().height, vh: innerHeight, nav: nav ? nav.getBoundingClientRect().height : 0, row: first ? first.getBoundingClientRect().height : 0 };
+  });
+  if (header.h > header.vh * 0.3) problems.push(`${w}px ${label}: header takes ${Math.round(header.h)}px of ${header.vh}px`);
+  if (header.row && header.nav > header.row * 1.5) problems.push(`${w}px ${label}: nav wraps to ${Math.round(header.nav / header.row)} lines`);
+  if (shots && w === 393) await snap('sweep' + label.replace(/[^a-z0-9]+/gi, '_'));
+  if (w === 393 || w === 1470) await checkA11y(w, label);
 }
-for (const w of widths) {
-  await page.setViewportSize({ width: w, height: 800 });
+const a11y = [];
+async function checkA11y(w, label) {
+  await page.addScriptTag({ content: axeSource });
+  const result = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag21a'] }, resultTypes: ['violations'] }));
+  for (const v of result.violations) {
+    a11y.push(`${w}px ${label}: [${v.id}] ${v.help} -> ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+  }
+}
+for (const { w, h } of viewports) {
+  await page.setViewportSize({ width: w, height: h });
   for (const p of pages) {
     await page.goto(base + p);
     await checkLayout(w, p);
@@ -172,9 +220,13 @@ for (const w of widths) {
   await page.click('form[action="/account/security/totp/begin"] button');
   if (!(await page.locator('img.qr').count())) fail('TOTP QR not shown');
   await checkLayout(w, '/account/security#totp-setup');
+  await page.goto(base + '/items');
+  await page.click('details.menu summary.who');
+  await checkLayout(w, '/items#account-menu');
 }
 if (problems.length) fail('layout problems:\n  ' + problems.join('\n  '));
+if (a11y.length) fail('WCAG 2.1 A violations:\n  ' + a11y.join('\n  '));
 
-console.log('OK: setup, add item with photo, thumb 400x400, grid, search, wear, laundry, dashboard, pseudo-locale; single vertical scroll on', pages.length, 'pages at', widths.join('/'), 'px');
+console.log('OK: setup, add item with photo, thumb 400x400, grid, search, wear, laundry, dashboard, pseudo-locale; single vertical scroll on', pages.length, 'pages across', viewports.length, 'viewports (' + viewports[0].w + '-' + viewports.at(-1).w + ' px); no WCAG 2.1 A violations');
 await browser.close();
 if (shots) writeFileSync(join(shots, 'OK'), 'ok\n');

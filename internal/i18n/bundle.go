@@ -44,11 +44,18 @@ type msg struct {
 
 var pluralForms = map[string]bool{"zero": true, "one": true, "two": true, "few": true, "many": true, "other": true}
 
+// pluralProxy maps languages CLDR (and so go-i18n) has no plural rule for to a
+// private-use tag of a language with the same rule. Maithili counts like Hindi.
+var pluralProxy = map[string]string{"mai": "hi-x-mai"}
+
 type Bundle struct {
 	tags    []language.Tag
 	matcher language.Matcher
 	bundle  *goi18n.Bundle
 	pseudo  *goi18n.Bundle
+	// proxied holds one bundle per language in pluralProxy, so its messages
+	// never compete with the language whose plural rule it borrows.
+	proxied map[language.Tag]*goi18n.Bundle
 	raw     map[language.Tag]map[string]msg
 }
 
@@ -83,6 +90,9 @@ func Load(fsys fs.FS) (*Bundle, error) {
 			problems = append(problems, Problem{Locale: code, Message: "keys are not sorted"})
 		}
 		raw[tag] = msgs
+		if _, ok := pluralProxy[tag.String()]; ok {
+			continue
+		}
 		if _, err := bundle.ParseMessageFileBytes(data, name); err != nil {
 			return nil, fmt.Errorf("i18n: %s: %w", name, err)
 		}
@@ -102,7 +112,23 @@ func Load(fsys fs.FS) (*Bundle, error) {
 	}
 	raw[PseudoLocale] = pseudoMsgs
 
-	b := &Bundle{bundle: bundle, pseudo: pseudo, raw: raw}
+	proxied := map[language.Tag]*goi18n.Bundle{}
+	for tag, msgs := range raw {
+		proxy, ok := pluralProxy[tag.String()]
+		if !ok {
+			continue
+		}
+		pb := goi18n.NewBundle(SourceLocale)
+		if err := pb.AddMessages(SourceLocale, toMessages(raw[SourceLocale])...); err != nil {
+			return nil, fmt.Errorf("i18n: %s: %w", tag, err)
+		}
+		if err := pb.AddMessages(language.MustParse(proxy), toMessages(msgs)...); err != nil {
+			return nil, fmt.Errorf("i18n: %s: %w", tag, err)
+		}
+		proxied[tag] = pb
+	}
+
+	b := &Bundle{bundle: bundle, pseudo: pseudo, proxied: proxied, raw: raw}
 	b.tags = append(b.tags, SourceLocale)
 	var rest []language.Tag
 	for tag := range raw {
@@ -181,9 +207,12 @@ func (b *Bundle) Localizer(tag language.Tag) *Localizer {
 		tag = SourceLocale
 	}
 	var loc *goi18n.Localizer
-	if tag == PseudoLocale {
+	switch {
+	case tag == PseudoLocale:
 		loc = goi18n.NewLocalizer(b.pseudo, SourceLocale.String())
-	} else {
+	case b.proxied[tag] != nil:
+		loc = goi18n.NewLocalizer(b.proxied[tag], pluralProxy[tag.String()])
+	default:
 		loc = goi18n.NewLocalizer(b.bundle, tag.String())
 	}
 	return &Localizer{bundle: b, tag: tag, loc: loc, printer: message.NewPrinter(tag)}
