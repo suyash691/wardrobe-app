@@ -12,18 +12,21 @@
 
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f3f4f8, #0c0e14);
-  --surface: light-dark(#ffffff, #151821);
-  --surface-2: light-dark(#f8f9fc, #1a1e29);
-  --fg: light-dark(#15161b, #e9ebf1);
-  --muted: light-dark(#5f6573, #9aa2b3);
-  --line: light-dark(#e4e7ee, #262b37);
-  --line-strong: light-dark(#c5cbd6, #3a4150);
-  --soft: light-dark(#eceef4, #1e2330);
-  --accent: light-dark(#5048e5, #8f89f5);
-  --accent-strong: light-dark(#4038cf, #a7a2f8);
-  --accent-fg: light-dark(#ffffff, #0c0e14);
-  --accent-soft: light-dark(#e9e7fd, #262a4c);
+  /* Warm neutrals carry the fabric feel; one cool indigo accent sits against
+     them as the complementary. Dark mode keeps the same hue relationships. */
+  --bg: light-dark(#f4f3ef, #111318);
+  --surface: light-dark(#fffefb, #1a1c23);
+  --surface-2: light-dark(#f8f7f3, #1f222b);
+  --fg: light-dark(#1c1b19, #ebe9e4);
+  --muted: light-dark(#6d6a63, #a09c94);
+  --line: light-dark(#e6e3dc, #2b2e38);
+  --line-strong: light-dark(#cfcac0, #3f4350);
+  --soft: light-dark(#eeece6, #242732);
+  --dot: light-dark(rgb(28 27 25 / 0.08), rgb(235 233 228 / 0.07));
+  --accent: light-dark(#4f46e5, #8f8bf5);
+  --accent-strong: light-dark(#4038cf, #aaa6f9);
+  --accent-fg: light-dark(#ffffff, #111318);
+  --accent-soft: light-dark(#e8e6fb, #272a48);
   --accent-glow: color-mix(in srgb, var(--accent) 28%, transparent);
   --danger: light-dark(#b42318, #f87171);
   --danger-fg: light-dark(#ffffff, #0c0e14);
@@ -48,7 +51,8 @@
 /* ---- base ---------------------------------------------------------------- */
 *, *::before, *::after { box-sizing: border-box; min-inline-size: 0; }
 html, body { max-inline-size: 100%; overflow-x: clip; }
-body { margin: 0; min-block-size: 100dvh; color: var(--fg); overflow-wrap: anywhere; background: var(--bg) radial-gradient(80rem 28rem at 50% -10rem, var(--accent-soft), transparent 70%) no-repeat; transition: background-color var(--dur), color var(--dur); }
+body { margin: 0; min-block-size: 100dvh; color: var(--fg); overflow-wrap: anywhere; background: var(--bg); transition: background-color var(--dur), color var(--dur); }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 1.5px) 0 0 / 22px 22px, radial-gradient(70rem 30rem at 50% -12rem, var(--accent-soft), transparent 70%), radial-gradient(40rem 30rem at 100% 100%, color-mix(in srgb, var(--accent-soft) 60%, transparent), transparent 70%); mask-image: linear-gradient(to bottom, black, rgb(0 0 0 / 0.35) 50vh, rgb(0 0 0 / 0.15)); }
 ::selection { background: var(--accent-glow); }
 img, svg, video, canvas { max-inline-size: 100%; block-size: auto; }
 h1 { font-size: clamp(1.55rem, 1.15rem + 1.6vw, 2.2rem); font-weight: 750; letter-spacing: -0.025em; line-height: 1.15; margin-block: var(--space) calc(var(--space) / 2); }
@@ -244,19 +248,26 @@ a.chip:hover { border-color: var(--accent); background: var(--accent-soft); colo
 .mosaic > :only-child { grid-column: 1 / -1; }
 
 /* ---- item page ----------------------------------------------------------- */
-.item-detail { display: grid; gap: var(--space); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.item-detail { display: grid; gap: var(--space); align-items: start; grid-template-areas: "photos" "facts" "wear"; }
+.item-detail > .photos { grid-area: photos; }
+.item-detail > .facts { grid-area: facts; }
+.item-detail > .wear { grid-area: wear; }
+.item-detail h2:first-child { margin-block-start: 0; }
+@media (min-width: 60rem) { .item-detail { grid-template-columns: minmax(0, 24rem) 1fr; grid-template-areas: "photos facts" "photos wear"; } }
+.panels { display: grid; gap: var(--space); align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); margin-block: var(--space); }
+.panels > .panel { margin: 0; }
 .item-form { max-inline-size: 42rem; }
 .facts { display: grid; grid-template-columns: minmax(6rem, max-content) 1fr; gap: 0.6rem 1rem; margin: 0; padding: var(--space); }
 .facts dt { color: var(--muted); font-size: 0.925em; }
 .facts dd { margin: 0; }
 .notes { white-space: pre-wrap; }
-.wear { grid-column: 1 / -1; display: grid; gap: 0.5rem; }
+.wear { display: grid; gap: 0.5rem; }
 
 /* ---- stats, bars, charts ------------------------------------------------- */
 .stats { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
-.stats a, .stats > li > span { display: grid; gap: 0.1rem; padding: 1rem 1.1rem; color: inherit; text-decoration: none; background: linear-gradient(180deg, var(--surface), var(--surface-2)); }
+.stats a, .stats > li > span { display: grid; gap: 0.1rem; align-content: start; block-size: 100%; padding: 1rem 1.1rem; color: inherit; text-decoration: none; background: linear-gradient(180deg, var(--surface), var(--surface-2)); }
 .stats strong { font-size: clamp(1.25rem, 0.95rem + 0.7vw, 1.65rem); letter-spacing: -0.02em; color: var(--accent-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stats span span { color: var(--muted); font-size: 0.78em; font-weight: 550; letter-spacing: 0.04em; text-transform: uppercase; }
+.stats :is(a, span) > span { color: var(--muted); font-size: 0.78em; font-weight: 550; letter-spacing: 0.04em; text-transform: uppercase; }
 .bars { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.55rem; }
 .bars li { display: grid; grid-template-columns: minmax(5rem, 1fr) minmax(4rem, 2fr) auto; gap: 0.6rem; align-items: center; }
 meter { inline-size: 100%; block-size: 0.6rem; appearance: none; border: 0; background: var(--soft); border-radius: 999px; overflow: hidden; }
