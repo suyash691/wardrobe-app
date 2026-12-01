@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -73,6 +74,39 @@ func TestLoad_shippedLocales(t *testing.T) {
 	}
 	if !found {
 		t.Error("pseudo locale not generated")
+	}
+	for _, tag := range tags {
+		loc := b.Localizer(tag)
+		for _, n := range []int{0, 1, 2, 5, 9, 11} {
+			if got := loc.T("items.count", Args{PluralKey: n}); strings.Contains(got, "⟦") || !strings.Contains(got, strconv.Itoa(n)) {
+				t.Errorf("%s items.count(%d) = %q", tag, n, got)
+			}
+		}
+	}
+}
+
+func TestLoad_pluralProxy(t *testing.T) {
+	b, err := Load(fstest.MapFS{
+		"en.json":  {Data: []byte(`{"format.date":"2006","n":{"one":"{{.count}} thing","other":"{{.count}} things"}}`)},
+		"hi.json":  {Data: []byte(`{"format.date":"2006","n":{"one":"{{.count}} चीज़","other":"{{.count}} चीज़ें"}}`)},
+		"mai.json": {Data: []byte(`{"format.date":"2006","n":{"one":"{{.count}} टा","other":"{{.count}} टा सभ"}}`)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mai := language.MustParse("mai")
+	loc := b.Localizer(mai)
+	if loc.Tag() != mai {
+		t.Errorf("tag = %v", loc.Tag())
+	}
+	if got := loc.T("n", Args{PluralKey: 1}); got != "1 टा" {
+		t.Errorf("one = %q", got)
+	}
+	if got := loc.T("n", Args{PluralKey: 3}); got != "3 टा सभ" {
+		t.Errorf("other = %q", got)
+	}
+	if got := b.Localizer(language.Hindi).T("n", Args{PluralKey: 3}); got != "3 चीज़ें" {
+		t.Errorf("hindi unaffected = %q", got)
 	}
 }
 
