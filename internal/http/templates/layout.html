@@ -19,11 +19,13 @@
       {{if .User}}
         <a href="/items" {{if eq .Path "/items"}}aria-current="page"{{end}}>{{.Loc.T "nav.items"}}</a>
         <a href="/outfits" {{if eq .Path "/outfits"}}aria-current="page"{{end}}>{{.Loc.T "nav.outfits"}}</a>
-        <a href="/laundry" {{if eq .Path "/laundry"}}aria-current="page"{{end}}>{{.Loc.T "nav.laundry"}}</a>
-        <a href="/insights" {{if eq .Path "/insights"}}aria-current="page"{{end}}>{{.Loc.T "nav.insights"}}</a>
+        <a class="nav-wide" href="/laundry" {{if eq .Path "/laundry"}}aria-current="page"{{end}}>{{.Loc.T "nav.laundry"}}</a>
+        <a class="nav-wide" href="/insights" {{if eq .Path "/insights"}}aria-current="page"{{end}}>{{.Loc.T "nav.insights"}}</a>
         <details class="menu">
           <summary>{{.Loc.T "nav.more"}}</summary>
           <div>
+            <a class="nav-narrow" href="/laundry">{{.Loc.T "nav.laundry"}}</a>
+            <a class="nav-narrow" href="/insights">{{.Loc.T "nav.insights"}}</a>
             <a href="/wishlist">{{.Loc.T "nav.wishlist"}}</a>
             <a href="/loans">{{.Loc.T "nav.loans"}}</a>
             <a href="/trips">{{.Loc.T "nav.trips"}}</a>

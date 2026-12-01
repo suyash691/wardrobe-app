@@ -192,8 +192,13 @@ async function checkLayout(w, label) {
     return out;
   });
   if (res.pageOverflow || res.scrollers.length) problems.push(`${w}px ${label}: ${res.pageOverflow ? 'page scrolls sideways; ' : ''}${res.scrollers.join(', ')}`);
-  const header = await page.evaluate(() => ({ h: document.querySelector('.top').getBoundingClientRect().height, vh: innerHeight }));
+  const header = await page.evaluate(() => {
+    const nav = document.querySelector('.top nav');
+    const first = nav && nav.querySelector('a, summary');
+    return { h: document.querySelector('.top').getBoundingClientRect().height, vh: innerHeight, nav: nav ? nav.getBoundingClientRect().height : 0, row: first ? first.getBoundingClientRect().height : 0 };
+  });
   if (header.h > header.vh * 0.3) problems.push(`${w}px ${label}: header takes ${Math.round(header.h)}px of ${header.vh}px`);
+  if (header.row && header.nav > header.row * 1.5) problems.push(`${w}px ${label}: nav wraps to ${Math.round(header.nav / header.row)} lines`);
   if (shots && w === 393) await snap('sweep' + label.replace(/[^a-z0-9]+/gi, '_'));
   if (w === 393 || w === 1470) await checkA11y(w, label);
 }
