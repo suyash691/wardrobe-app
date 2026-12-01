@@ -32,12 +32,6 @@ docker compose up -d          # http://127.0.0.1:8080
 | `WARDROBE_SMTP_STARTTLS` | `on` | Upgrade to TLS after connecting |
 | `WARDROBE_WEATHER` | `on` | Fetch today's forecast from Open-Meteo for outfit suggestions when the household has coordinates |
 
-## Languages
-
-- Shipped: `en` (source), `hi` Hindi, `ga` Irish, `mai` Maithili, plus the generated `en-x-pseudo` for layout testing. Pick with `?lang=`, the account setting, the household default, or `Accept-Language`.
-- One flat JSON file per language in `locales/`, same keys as `en.json`; the loader refuses a file with a missing or extra key or a placeholder mismatch.
-- A language CLDR has no plural rule for (Maithili) borrows one through `pluralProxy` in `internal/i18n/bundle.go` and gets its own message bundle, so it never falls back to the borrowed language.
-
 ## Accounts
 
 - First start with no users redirects everything to `/setup`, which creates the household and the first admin. The page is gone once a user exists.
