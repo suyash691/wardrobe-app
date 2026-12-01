@@ -19,7 +19,6 @@ docker compose up -d          # http://127.0.0.1:8080
 | `WARDROBE_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `WARDROBE_SHUTDOWN_TIMEOUT` | `10s` | Graceful shutdown bound |
 | `WARDROBE_MAX_UPLOAD_BYTES` | `2097152` | Photo upload cap |
-
 | `WARDROBE_SESSION_TTL` | `720h` | Sliding session lifetime |
 | `WARDROBE_ADMIN_EMAIL` / `WARDROBE_ADMIN_PASSWORD` | – | Create the first admin on an empty database and skip the setup wizard |
 | `WARDROBE_ADMIN_NAME` | `Admin` | Name for that admin and the household |
