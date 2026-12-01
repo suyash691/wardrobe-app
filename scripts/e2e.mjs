@@ -52,7 +52,7 @@ await snap('04-detail');
 const thumbs = await page.locator('img[src*="?size=thumb"]').count();
 if (thumbs !== 1) fail('expected 1 photo on detail, got ' + thumbs);
 const img = page.locator('img[src*="?size=thumb"]').first();
-const natural = await img.evaluate((el) => [el.naturalWidth, el.naturalHeight]);
+const natural = await img.evaluate((el) => el.complete && el.naturalWidth ? [el.naturalWidth, el.naturalHeight] : new Promise((r) => { el.addEventListener('load', () => r([el.naturalWidth, el.naturalHeight]), { once: true }); el.scrollIntoView(); }));
 if (natural[0] !== 400 || natural[1] !== 400) fail('thumb not 400x400: ' + natural);
 
 const body = await page.textContent('body');
